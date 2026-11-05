@@ -1,4 +1,4 @@
-/** Core domain types — Phase 1 (UI foundation). Phase 2 maps these to Supabase. */
+/** Core domain types — maps 1:1 to the Prisma `Listing` model. */
 
 export type ItemType = "lost" | "found";
 
@@ -35,10 +35,10 @@ export interface Listing {
   status: ListingStatus;
   /** Creation timestamp, ISO UTC. Displayed in Asia/Tehran, Jalali calendar. */
   createdAt: string;
-  /** Privacy rule: documents/cards never show a public image. */
+  /** Whether a public image file exists for this listing. */
   hasImage: boolean;
+  /** URL of the stored image (never exposed for sensitive categories). */
+  imageUrl: string | null;
   /** Whether the reporter accepts the in-app private follow-up chat. */
   acceptsFollowUpChat: boolean;
-  /** Demo-data marker (user-submitted demo listings are false). */
-  isDemo: boolean;
 }

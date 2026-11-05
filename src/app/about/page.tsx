@@ -131,8 +131,7 @@ export default function AboutPage() {
               <strong className="font-semibold text-foreground">
                 گزارش آگهی نامناسب:
               </strong>{" "}
-              از دکمهٔ «گزارش آگهی» در صفحهٔ همان آگهی (در فازهای بعدی فعال
-              می‌شود).
+              از دکمهٔ «گزارش آگهی» در صفحهٔ همان آگهی.
             </li>
             <li>
               <strong className="font-semibold text-foreground">

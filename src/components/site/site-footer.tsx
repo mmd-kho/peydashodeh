@@ -69,12 +69,11 @@ export function SiteFooter() {
 
           <div>
             <h2 className="mb-3 text-sm font-semibold text-foreground">
-              دربارهٔ نسخهٔ فعلی
+              دربارهٔ {SITE.name}
             </h2>
             <p className="text-sm leading-7 text-muted-foreground">
-              این نسخه، «فاز ۱» پروژه است و ظاهر و ساختار صفحات را نشان می‌دهد.
-              داده‌های نمایشی هستند و در فاز ۲ به پایگاه‌دادهٔ واقعی
-              (Supabase) متصل می‌شوند.
+              همهٔ آگهی‌ها در پایگاه‌دادهٔ سامانه ذخیره می‌شوند و تحویل وسیله
+              فقط پس از احراز مالکیت انجام می‌گیرد.
             </p>
           </div>
         </div>
@@ -85,7 +84,7 @@ export function SiteFooter() {
           <p>
             سامانهٔ {SITE.name} — {SITE.university}
           </p>
-          <p>ارقام و تاریخ‌ها با تقویم جلالی و اعداد فارسی نمایش داده می‌شوند.</p>
+          <p>پیگیری امن، بدون افشای اطلاعات خصوصی.</p>
         </div>
       </div>
     </footer>

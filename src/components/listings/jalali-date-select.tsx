@@ -96,7 +96,7 @@ export function JalaliDateSelect({
     <div
       id={id}
       role="group"
-      aria-label={ariaLabel ?? "انتخاب تاریخ (تقویم جلالی)"}
+      aria-label={ariaLabel ?? "انتخاب تاریخ"}
       className={cn("grid grid-cols-3 gap-2", className)}
     >
       {/* Day */}

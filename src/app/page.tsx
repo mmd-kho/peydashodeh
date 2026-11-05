@@ -19,6 +19,9 @@ import {
 } from "@/components/listings/listing-visual";
 import { RecentListings } from "@/components/listings/recent-listings";
 import { CATEGORIES, SITE } from "@/lib/constants";
+import { db } from "@/lib/db";
+import { toPublicListing } from "@/lib/listing-mapper";
+import type { Listing } from "@/lib/types";
 
 const FAQ_TEASERS = [
   {
@@ -53,7 +56,24 @@ const STEPS = [
   },
 ];
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+async function getRecentListings(): Promise<Listing[]> {
+  try {
+    const rows = await db.listing.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 18,
+    });
+    return rows.map(toPublicListing);
+  } catch (err) {
+    console.error("Failed to load recent listings:", err);
+    return [];
+  }
+}
+
+export default async function HomePage() {
+  const recentListings = await getRecentListings();
+
   return (
     <div className="flex flex-col">
       {/* Hero */}
@@ -61,7 +81,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
           <div className="max-w-2xl">
             <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium">
-              سامانهٔ رسمی {SITE.university}
+              {SITE.university}
             </p>
             <h1 className="text-2xl font-bold leading-snug sm:text-3xl md:text-4xl">
               وسیله‌ای گم کرده‌اید یا چیزی پیدا کرده‌اید؟
@@ -168,7 +188,7 @@ export default function HomePage() {
           آگهی‌های تازه
         </h2>
         <Suspense fallback={null}>
-          <RecentListings />
+          <RecentListings listings={recentListings} />
         </Suspense>
       </section>
 
@@ -215,7 +235,7 @@ export default function HomePage() {
                 "شمارهٔ تماس، شمارهٔ سریال یا اطلاعات هویتی را در متن عمومی آگهی ننویسید.",
                 "تحویل وسیله فقط پس از احراز مالکیت در گفتگوی خصوصی انجام شود.",
                 "ویژگی‌های پنهان وسیله (مثل حاشیه‌نویسی داخل جزوه) را فقط در همان گفتگو بگویید.",
-                "برای وسایل ارزشمند، تحویل را در محل رسمی دانشگاه (مثلاً حراست) انجام دهید.",
+                "برای وسایل ارزشمند، تحویل را در حراست دانشگاه انجام دهید.",
               ].map((tip) => (
                 <li
                   key={tip}

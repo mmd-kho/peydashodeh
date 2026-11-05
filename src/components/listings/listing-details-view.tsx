@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import {
   ArrowRight,
   Calendar,
@@ -15,41 +14,16 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   ItemTypeBadge,
   StatusBadge,
 } from "@/components/listings/listing-badges";
 import { ListingVisual } from "@/components/listings/listing-visual";
-import { DemoBanner } from "@/components/listings/demo-banner";
-import { useListings } from "@/lib/listings-store";
 import { categoryLabel } from "@/lib/constants";
-import {
-  formatJalaliDate,
-  formatJalaliDateTime,
-  toPersianDigits,
-} from "@/lib/format";
+import { formatJalaliDate, formatJalaliDateTime, toPersianDigits } from "@/lib/format";
+import type { Listing } from "@/lib/types";
 
-export function ListingDetailsView() {
-  const params = useParams<{ id: string }>();
-  const { listings, ready } = useListings();
-  const listing = listings.find((l) => l.id === params.id);
-
-  if (!ready) {
-    return (
-      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-        <Skeleton className="mb-6 h-10 w-40" />
-        <div className="grid gap-6 lg:grid-cols-5">
-          <Skeleton className="aspect-[16/10] rounded-xl lg:col-span-3" />
-          <div className="space-y-4 lg:col-span-2">
-            <Skeleton className="h-44 rounded-xl" />
-            <Skeleton className="h-64 rounded-xl" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+export function ListingDetailsView({ listing }: { listing: Listing | null }) {
   if (!listing) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 px-4 py-20 text-center sm:px-6">
@@ -117,14 +91,13 @@ export function ListingDetailsView() {
         </div>
       </div>
 
-      <DemoBanner className="mb-6" />
-
       <div className="grid items-start gap-6 lg:grid-cols-5">
         {/* Visual + description */}
         <div className="space-y-5 lg:col-span-3">
           <ListingVisual
             category={listing.category}
             hasImage={listing.hasImage}
+            imageUrl={listing.imageUrl}
             isLarge
             className="border border-border bg-card shadow-sm"
           />
@@ -200,8 +173,7 @@ export function ListingDetailsView() {
                   ارسال درخواست پیگیری
                 </Button>
                 <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
-                  این دکمه پس از فاز ۳ (ورود با کد پیامکی و گفتگوی خصوصی)
-                  فعال می‌شود.
+                  این قابلیت به‌زودی فعال می‌شود.
                 </p>
               </div>
             ) : (
@@ -223,7 +195,7 @@ export function ListingDetailsView() {
               variant="outline"
               className="min-h-10 w-full"
               disabled
-              title="در فاز‌های بعدی فعال می‌شود"
+              title="به‌زودی فعال می‌شود"
             >
               گزارش آگهی (به‌زودی)
             </Button>

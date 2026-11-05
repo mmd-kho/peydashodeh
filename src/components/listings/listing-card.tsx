@@ -2,9 +2,10 @@ import Link from "next/link";
 import { ArrowLeft, Calendar, MapPin } from "lucide-react";
 import type { Listing } from "@/lib/types";
 import { categoryLabel } from "@/lib/constants";
-import { formatJalaliDate, formatTimeAgo, toPersianDigits } from "@/lib/format";
+import { formatJalaliDate, toPersianDigits } from "@/lib/format";
 import { ItemTypeBadge, StatusBadge } from "./listing-badges";
 import { ListingVisual } from "./listing-visual";
+import { TimeAgo } from "./time-ago";
 
 export function ListingCard({ listing }: { listing: Listing }) {
   return (
@@ -13,6 +14,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
         <ListingVisual
           category={listing.category}
           hasImage={listing.hasImage}
+          imageUrl={listing.imageUrl}
         />
       </div>
 
@@ -41,7 +43,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
             <span>
               {formatJalaliDate(listing.eventDate)}
               <span aria-hidden="true"> • </span>
-              {formatTimeAgo(listing.createdAt)}
+              <TimeAgo iso={listing.createdAt} />
             </span>
           </div>
         </dl>

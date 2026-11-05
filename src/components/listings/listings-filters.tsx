@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,21 +37,23 @@ export function hasActiveFilters(f: FiltersState): boolean {
   );
 }
 
+/**
+ * پنل فیلترها — در دسکتاپ همیشه باز، در موبایل جمع‌شونده.
+ */
 export function ListingsFilters({
   value,
   onChange,
   onReset,
-  open,
-  onToggleOpen,
   activeCount,
+  onClearAll,
 }: {
   value: FiltersState;
   onChange: (next: FiltersState) => void;
   onReset: () => void;
-  open: boolean;
-  onToggleOpen: () => void;
   activeCount: number;
+  onClearAll: () => void;
 }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const selectTrigger =
     "w-full min-h-11 justify-between px-3 text-sm font-normal";
 
@@ -60,10 +63,10 @@ export function ListingsFilters({
         <Button
           type="button"
           variant="outline"
-          onClick={onToggleOpen}
-          aria-expanded={open}
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-expanded={mobileOpen}
           aria-controls="listings-filters-panel"
-          className="min-h-11 gap-2"
+          className="min-h-11 gap-2 sm:hidden"
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           فیلترها
@@ -86,92 +89,106 @@ export function ListingsFilters({
         )}
       </div>
 
-      {open && (
-        <div
-          id="listings-filters-panel"
-          className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2"
-        >
-          <div className="space-y-1.5">
-            <label
-              htmlFor="filter-category"
-              className="text-sm font-medium text-foreground"
-            >
-              دسته‌بندی
-            </label>
-            <Select
-              value={value.category}
-              onValueChange={(v) => onChange({ ...value, category: v })}
-            >
-              <SelectTrigger id="filter-category" className={selectTrigger}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">همهٔ دسته‌ها</SelectItem>
-                {CATEGORIES.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>
-                    {c.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      <div
+        id="listings-filters-panel"
+        className={`grid gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 ${
+          mobileOpen ? "grid" : "hidden sm:grid"
+        }`}
+      >
+        <div className="space-y-1.5">
+          <label
+            htmlFor="filter-category"
+            className="text-sm font-medium text-foreground"
+          >
+            دسته‌بندی
+          </label>
+          <Select
+            value={value.category}
+            onValueChange={(v) => onChange({ ...value, category: v })}
+          >
+            <SelectTrigger id="filter-category" className={selectTrigger}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">همهٔ دسته‌ها</SelectItem>
+              {CATEGORIES.map((c) => (
+                <SelectItem key={c.value} value={c.value}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="filter-location"
-              className="text-sm font-medium text-foreground"
-            >
-              مکان تقریبی
-            </label>
-            <Select
-              value={value.location}
-              onValueChange={(v) => onChange({ ...value, location: v })}
-            >
-              <SelectTrigger id="filter-location" className={selectTrigger}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">همهٔ مکان‌ها</SelectItem>
-                {LOCATIONS.map((l) => (
-                  <SelectItem key={l} value={l}>
-                    {l}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="space-y-1.5">
+          <label
+            htmlFor="filter-location"
+            className="text-sm font-medium text-foreground"
+          >
+            مکان تقریبی
+          </label>
+          <Select
+            value={value.location}
+            onValueChange={(v) => onChange({ ...value, location: v })}
+          >
+            <SelectTrigger id="filter-location" className={selectTrigger}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">همهٔ مکان‌ها</SelectItem>
+              {LOCATIONS.map((l) => (
+                <SelectItem key={l} value={l}>
+                  {l}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-          <div className="space-y-1.5 sm:col-span-2">
-            <span className="text-sm font-medium text-foreground">
-              بازهٔ تاریخ (تقویم جلالی)
+        <div className="space-y-1.5 sm:col-span-2">
+          <span className="text-sm font-medium text-foreground">
+            بازهٔ تاریخ
+          </span>
+          <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
+            <div className="space-y-1">
+              <span className="text-xs text-muted-foreground">از تاریخ</span>
+              <JalaliDateSelect
+                aria-label="از تاریخ"
+                value={value.from || undefined}
+                onChange={(iso) => onChange({ ...value, from: iso })}
+              />
+            </div>
+            <span
+              aria-hidden="true"
+              className="hidden justify-self-center text-muted-foreground sm:block"
+            >
+              تا
             </span>
-            <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground">از تاریخ</span>
-                <JalaliDateSelect
-                  aria-label="از تاریخ"
-                  value={value.from || undefined}
-                  onChange={(iso) => onChange({ ...value, from: iso })}
-                />
-              </div>
-              <span
-                aria-hidden="true"
-                className="hidden justify-self-center text-muted-foreground sm:block"
-              >
-                تا
-              </span>
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground">تا تاریخ</span>
-                <JalaliDateSelect
-                  aria-label="تا تاریخ"
-                  value={value.to || undefined}
-                  onChange={(iso) => onChange({ ...value, to: iso })}
-                />
-              </div>
+            <div className="space-y-1">
+              <span className="text-xs text-muted-foreground">تا تاریخ</span>
+              <JalaliDateSelect
+                aria-label="تا تاریخ"
+                value={value.to || undefined}
+                onChange={(iso) => onChange({ ...value, to: iso })}
+              />
             </div>
           </div>
         </div>
-      )}
+
+        {hasActiveFilters(value) && (
+          <div className="sm:col-span-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onClearAll}
+              className="min-h-10 gap-1.5 text-muted-foreground"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              پاک‌کردن همهٔ فیلترها
+            </Button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

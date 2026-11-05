@@ -1,3 +1,4 @@
+import Image from "next/image";
 import {
   Backpack,
   BookOpen,
@@ -52,30 +53,32 @@ export function CategoryIcon({
   className,
 }: {
   category: CategoryValue;
-  className?: string;
+  className: string;
 }) {
   const Icon = CATEGORY_VISUALS[category].icon;
   return <Icon className={className} aria-hidden="true" />;
 }
 
 /**
- * Neutral visual fallback for listings without a (publishable) photo.
- * For sensitive categories (documents/cards) it always shows the privacy
- * notice instead of any picture — even if a file was uploaded.
+ * Visual for a listing. When a public photo exists it is shown; for
+ * sensitive categories (documents/cards) the photo is never displayed —
+ * a privacy notice appears instead, even if a file was stored.
  */
 export function ListingVisual({
   category,
   hasImage,
+  imageUrl,
   isLarge = false,
   className,
 }: {
   category: CategoryValue;
   hasImage: boolean;
+  imageUrl?: string | null;
   isLarge?: boolean;
   className?: string;
 }) {
   const sensitive = SENSITIVE_IMAGE_CATEGORIES.includes(category);
-  const showPhoto = hasImage && !sensitive;
+  const showPhoto = hasImage && imageUrl && !sensitive;
   const visual = CATEGORY_VISUALS[category];
 
   return (
@@ -83,8 +86,10 @@ export function ListingVisual({
       role="img"
       aria-label={
         sensitive
-          ? `تصویر این آگهی به دلیل حریم خصوصی نمایش داده نمی‌شود`
-          : `آیکون دستهٔ ${categoryLabel(category)}`
+          ? "تصویر این آگهی به دلیل حریم خصوصی نمایش داده نمی‌شود"
+          : showPhoto
+            ? `تصویر آگهی ${categoryLabel(category)}`
+            : `آیکون دستهٔ ${categoryLabel(category)}`
       }
       className={cn(
         "relative flex w-full items-center justify-center overflow-hidden rounded-xl",
@@ -107,6 +112,15 @@ export function ListingVisual({
             نمی‌شود.
           </span>
         </div>
+      ) : showPhoto ? (
+        <Image
+          src={imageUrl}
+          alt={`تصویر آگهی ${categoryLabel(category)}`}
+          fill
+          unoptimized
+          className="object-cover"
+          sizes={isLarge ? "(max-width: 1024px) 100vw, 576px" : "(max-width: 640px) 100vw, 320px"}
+        />
       ) : (
         <CategoryIcon
           category={category}
@@ -116,7 +130,7 @@ export function ListingVisual({
           )}
         />
       )}
-      {!showPhoto && (
+      {!showPhoto && !sensitive && (
         <span className="absolute bottom-2 start-2 rounded-md bg-white/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
           بدون تصویر عمومی
         </span>

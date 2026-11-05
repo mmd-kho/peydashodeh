@@ -5,17 +5,25 @@ import { useState } from "react";
 import { ArrowLeft, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useListings } from "@/lib/listings-store";
 import { toPersianDigits } from "@/lib/format";
-import type { ItemType } from "@/lib/types";
-import { ListingCard, ListingCardSkeleton } from "./listing-card";
+import type { ItemType, Listing } from "@/lib/types";
+import { ListingCard } from "./listing-card";
 import { cn } from "@/lib/utils";
 
 const TAB_VALUES = ["all", "lost", "found"] as const;
 type TabValue = (typeof TAB_VALUES)[number];
 
-export function RecentListings({ pageSize = 6 }: { pageSize?: number }) {
-  const { listings, ready } = useListings();
+/**
+ * «آگهی‌های تازه» در صفحهٔ اصلی.
+ * داده اولیه از دیتابیس (سرور) می‌آید؛ تب‌ها روی همین مجموعه فیلتر می‌کنند.
+ */
+export function RecentListings({
+  listings,
+  pageSize = 6,
+}: {
+  listings: Listing[];
+  pageSize?: number;
+}) {
   const [tab, setTab] = useState<TabValue>("all");
   const [visible, setVisible] = useState(pageSize);
 
@@ -50,13 +58,7 @@ export function RecentListings({ pageSize = 6 }: { pageSize?: number }) {
         </Link>
       </div>
 
-      {!ready ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <ListingCardSkeleton key={i} />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card p-10 text-center">
           <Inbox className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">

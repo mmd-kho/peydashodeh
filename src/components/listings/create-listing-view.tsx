@@ -28,9 +28,8 @@ import {
 } from "@/components/ui/select";
 import { JalaliDateSelect } from "@/components/listings/jalali-date-select";
 import { CATEGORIES, LOCATIONS } from "@/lib/constants";
-import { useListings } from "@/lib/listings-store";
 import { toPersianDigits } from "@/lib/format";
-import type { CategoryValue, ItemType } from "@/lib/types";
+import type { ItemType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface FormState {
@@ -66,14 +65,13 @@ const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type Errors = Partial<
   Record<
-    "itemType" | "title" | "category" | "eventDate" | "location" | "description" | "image" | "acceptsRules",
+    "itemType" | "title" | "category" | "eventDate" | "location" | "description" | "image" | "acceptsRules" | "form",
     string
   >
 >;
 
 export function CreateListingView() {
   const searchParams = useSearchParams();
-  const { addListing, ready } = useListings();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const initialType = searchParams.get("type");
@@ -136,7 +134,7 @@ export function CreateListingView() {
     return e;
   }
 
-  function onSubmit(ev: React.FormEvent) {
+  async function onSubmit(ev: React.FormEvent) {
     ev.preventDefault();
     const e = validate();
     setErrors(e);
@@ -147,28 +145,45 @@ export function CreateListingView() {
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+
     setSubmitting(true);
-    // PHASE 1 DEMO: simulated submit. Phase 2 will POST to Supabase.
-    window.setTimeout(() => {
-      const id = String(Date.now()).slice(-6);
-      addListing({
-        id,
-        title: form.title.trim(),
-        descriptionPublic: form.description.trim(),
-        itemType: form.itemType as ItemType,
-        category: form.category as CategoryValue,
-        eventDate: form.eventDate,
-        locationText: form.location,
-        status: "active",
-        createdAt: new Date().toISOString(),
-        hasImage: Boolean(form.imageFile),
-        acceptsFollowUpChat: form.acceptsChat,
-        isDemo: false,
-      });
-      setSubmitting(false);
-      setCreatedId(id);
+    setErrors({});
+
+    try {
+      const fd = new FormData();
+      fd.set("itemType", form.itemType ?? "");
+      fd.set("title", form.title.trim());
+      fd.set("category", form.category);
+      fd.set("eventDate", form.eventDate);
+      fd.set("location", form.location);
+      fd.set("description", form.description.trim());
+      fd.set("hiddenDetails", form.hiddenDetails.trim());
+      fd.set("acceptsChat", String(form.acceptsChat));
+      if (form.imageFile) fd.set("image", form.imageFile);
+
+      const res = await fetch("/api/listings", { method: "POST", body: fd });
+      const data = (await res.json()) as { id?: string; field?: string | null; error?: string };
+
+      if (!res.ok) {
+        const field = (data.field ?? "form") as keyof Errors;
+        setErrors({ [field]: data.error ?? "ثبت آگهی ممکن نشد. دوباره تلاش کنید." });
+        if (data.field && data.field !== "form") {
+          document
+            .getElementById(`field-${data.field}`)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        return;
+      }
+
+      setCreatedId(data.id ?? null);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 900);
+    } catch {
+      setErrors({
+        form: "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   /* ---------- Success screen ---------- */
@@ -188,11 +203,10 @@ export function CreateListingView() {
               {toPersianDigits(createdId)}
             </span>
           </p>
-          <Alert className="mt-5 border-info/30 bg-info-soft text-right">
+          <Alert className="mt-5 border-success/30 bg-success-soft text-right">
             <AlertDescription className="text-xs leading-6 text-muted-foreground">
-              حالت نمایشی فاز ۱: این آگهی فقط در همین نشست مرورگر نگه داشته
-              می‌شود. در فاز ۲ ثبت آگهی به پایگاه‌دادهٔ Supabase متصل می‌شود و
-              آگهی به‌صورت دائمی ذخیره می‌گردد.
+              این آگهی در سامانه ذخیره شد و از همین حالا در فهرست عمومی و
+              جست‌وجو نمایش داده می‌شود.
             </AlertDescription>
           </Alert>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -205,6 +219,7 @@ export function CreateListingView() {
               onClick={() => {
                 setForm((f) => ({ ...INITIAL, itemType: f.itemType }));
                 setCreatedId(null);
+                if (fileInputRef.current) fileInputRef.current.value = "";
               }}
             >
               ثبت آگهی دیگر
@@ -253,13 +268,13 @@ export function CreateListingView() {
         سریال و نشانه‌های محرمانه هرگز در آگهی عمومی نمایش داده نمی‌شوند.
       </p>
 
-      <Alert className="mt-4 border-info/30 bg-info-soft">
-        <AlertDescription className="text-xs leading-6 text-muted-foreground">
-          <strong className="font-semibold text-info">نمایشی:</strong> در نسخهٔ
-          نهایی، ثبت آگهی نیازمند ورود با شمارهٔ موبایل و کد پیامکی است (فاز
-          ۳). در فاز ۱ می‌توانید فرم را بدون ورود امتحان کنید.
-        </AlertDescription>
-      </Alert>
+      {errors.form && (
+        <Alert className="mt-4 border-destructive/30 bg-destructive/5">
+          <AlertDescription className="text-xs leading-6 text-destructive">
+            {errors.form}
+          </AlertDescription>
+        </Alert>
+      )}
 
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-7">
         {/* 1) Item type */}
@@ -355,7 +370,7 @@ export function CreateListingView() {
           )}
         </div>
 
-        {/* 4) Event date — Jalali */}
+        {/* 4) Event date */}
         <div id="field-eventDate" className="space-y-1.5">
           <span
             id="event-date-label"
@@ -579,7 +594,7 @@ export function CreateListingView() {
             type="submit"
             size="lg"
             className="min-h-12 flex-1"
-            disabled={submitting || !ready}
+            disabled={submitting}
           >
             {submitting ? (
               <>
@@ -601,6 +616,7 @@ export function CreateListingView() {
             onClick={() => {
               setForm(INITIAL);
               setErrors({});
+              if (fileInputRef.current) fileInputRef.current.value = "";
             }}
           >
             پاک‌کردن فرم
