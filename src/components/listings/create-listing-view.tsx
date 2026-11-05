@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
   CircleAlert,
+  Copy,
   ImageUp,
+  KeyRound,
   Lock,
   PackageSearch,
   PackageCheck,
@@ -85,6 +87,10 @@ export function CreateListingView() {
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const [createdManageToken, setCreatedManageToken] = useState<string | null>(
+    null,
+  );
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -162,7 +168,12 @@ export function CreateListingView() {
       if (form.imageFile) fd.set("image", form.imageFile);
 
       const res = await fetch("/api/listings", { method: "POST", body: fd });
-      const data = (await res.json()) as { id?: string; field?: string | null; error?: string };
+      const data = (await res.json()) as {
+        id?: string;
+        manageToken?: string;
+        field?: string | null;
+        error?: string;
+      };
 
       if (!res.ok) {
         const field = (data.field ?? "form") as keyof Errors;
@@ -176,6 +187,7 @@ export function CreateListingView() {
       }
 
       setCreatedId(data.id ?? null);
+      setCreatedManageToken(data.manageToken ?? null);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setErrors({
@@ -187,6 +199,15 @@ export function CreateListingView() {
   }
 
   /* ---------- Success screen ---------- */
+  const manageLink =
+    createdId && createdManageToken
+      ? `${typeof window !== "undefined" ? window.location.origin : ""}/manage/${createdManageToken}`
+      : null;
+
+  useEffect(() => {
+    if (!createdId) setLinkCopied(false);
+  }, [createdId]);
+
   if (createdId) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-14 sm:px-6">
@@ -209,6 +230,50 @@ export function CreateListingView() {
               جست‌وجو نمایش داده می‌شود.
             </AlertDescription>
           </Alert>
+
+          {manageLink && (
+            <div className="mt-4 rounded-xl border border-warning/25 bg-warning-soft p-4 text-right">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-warning">
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                لینک خصوصی مدیریت آگهی — خیلی مهم:
+              </p>
+              <p className="mb-1 text-xs leading-6 text-foreground/85">
+                با این لینک می‌توانید درخواست‌های پیگیری را ببینید، در گفتگو
+                شرکت کنید و مالکیت را تأیید کنید. آن را ذخیره کنید — بعداً
+                دوباره نمایش داده نمی‌شود.
+              </p>
+              <p
+                dir="ltr"
+                className="mb-3 mt-2 break-all rounded-md bg-card p-2 text-left text-[11px] leading-5 text-muted-foreground"
+              >
+                {manageLink}
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(manageLink);
+                      setLinkCopied(true);
+                    } catch {
+                      setLinkCopied(false);
+                    }
+                  }}
+                >
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  {linkCopied ? "کپی شد!" : "کپی لینک"}
+                </Button>
+                <Button asChild size="sm">
+                  <a href={`/manage/${createdManageToken}`}>
+                    رفتن به مدیریت آگهی
+                  </a>
+                </Button>
+              </div>
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button asChild className="min-h-11">
               <Link href={`/listings/${createdId}`}>مشاهدهٔ آگهی ثبت‌شده</Link>
@@ -219,6 +284,7 @@ export function CreateListingView() {
               onClick={() => {
                 setForm((f) => ({ ...INITIAL, itemType: f.itemType }));
                 setCreatedId(null);
+                setCreatedManageToken(null);
                 if (fileInputRef.current) fileInputRef.current.value = "";
               }}
             >

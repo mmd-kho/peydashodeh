@@ -1,12 +1,12 @@
 import type { Prisma } from "@prisma/client";
 import type { Listing } from "./types";
+import { publicImageUrl } from "./storage";
 
 /**
  * Maps a Prisma `Listing` row to the public API shape.
- * Private columns (hiddenDetails) are intentionally never mapped here.
+ * Private columns (hiddenDetails, manageToken) are intentionally never mapped here.
  */
 export function toPublicListing(row: Prisma.ListingGetPayload<object>): Listing {
-  const fileName = row.imagePath?.split("/").pop() ?? null;
   return {
     id: String(row.id),
     title: row.title,
@@ -18,7 +18,7 @@ export function toPublicListing(row: Prisma.ListingGetPayload<object>): Listing 
     status: row.status as Listing["status"],
     createdAt: row.createdAt.toISOString(),
     hasImage: Boolean(row.imagePath),
-    imageUrl: fileName ? `/api/images/${encodeURIComponent(fileName)}` : null,
+    imageUrl: publicImageUrl(row.imagePath),
     acceptsFollowUpChat: row.acceptsFollowUpChat,
   };
 }

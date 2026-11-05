@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import path from "path";
-import { promises as fs } from "fs";
-import { randomUUID } from "crypto";
 import { db } from "@/lib/db";
 import { toPublicListing } from "@/lib/listing-mapper";
 import { CATEGORIES, LOCATIONS, SENSITIVE_IMAGE_CATEGORIES } from "@/lib/constants";
 import { toLatinDigits } from "@/lib/format";
+import { getSessionUser, newSecretToken } from "@/lib/auth";
+import { IMAGE_MAX_MB, IMAGE_TYPES, saveListingImage } from "@/lib/storage";
 import type { CategoryValue, ItemType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +17,8 @@ const VALID_TYPES: ItemType[] = ["lost", "found"];
 const VALID_CATEGORIES = CATEGORIES.map((c) => c.value);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const MAX_IMAGE_MB = 5;
-const ALLOWED_IMAGE_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-const UPLOAD_DIR = path.join(process.cwd(), "db", "uploads");
+const MAX_IMAGE_MB = IMAGE_MAX_MB;
+const ALLOWED_IMAGE_TYPES = IMAGE_TYPES;
 
 /** Light Persian normalization (same rules the UI used before). */
 function normalize(text: string): string {
@@ -162,8 +155,7 @@ export async function POST(request: Request) {
   // Image validation (optional field)
   let imagePath: string | null = null;
   if (image instanceof File && image.size > 0) {
-    const ext = ALLOWED_IMAGE_TYPES[image.type];
-    if (!ext)
+    if (!ALLOWED_IMAGE_TYPES[image.type])
       return bad("image", "فقط تصاویر JPG، PNG یا WebP پذیرفته می‌شود.");
     if (image.size > MAX_IMAGE_MB * 1024 * 1024)
       return bad(
@@ -173,21 +165,17 @@ export async function POST(request: Request) {
     // Privacy: documents/cards never get a stored public image.
     if (!SENSITIVE_IMAGE_CATEGORIES.includes(category as CategoryValue)) {
       try {
-        await fs.mkdir(UPLOAD_DIR, { recursive: true });
-        const fileName = `${randomUUID()}.${ext}`;
-        await fs.writeFile(
-          path.join(UPLOAD_DIR, fileName),
-          Buffer.from(await image.arrayBuffer()),
-        );
-        imagePath = fileName;
+        const stored = await saveListingImage(image);
+        imagePath = stored.imagePath;
       } catch (err) {
-        console.error("Image write failed:", err);
+        console.error("Image save failed:", err);
         return bad("image", "ذخیرهٔ تصویر ممکن نشد. دوباره تلاش کنید.", 500);
       }
     }
   }
 
   try {
+    const user = await getSessionUser();
     const created = await db.listing.create({
       data: {
         title,
@@ -200,9 +188,14 @@ export async function POST(request: Request) {
         hiddenDetails,
         imagePath,
         acceptsFollowUpChat: acceptsChat,
+        manageToken: newSecretToken(),
+        createdByUserId: user?.id ?? null,
       },
     });
-    return NextResponse.json({ id: String(created.id) }, { status: 201 });
+    return NextResponse.json(
+      { id: String(created.id), manageToken: created.manageToken },
+      { status: 201 },
+    );
   } catch (err) {
     console.error("POST /api/listings failed:", err);
     return NextResponse.json(

@@ -74,6 +74,15 @@ export const STATUS_CONFIG: Record<
   },
 };
 
+/** دلایل گزارش آگهی نامناسب. */
+export const REPORT_REASONS = [
+  { value: "spam", label: "تبلیغاتی یا مزاحم" },
+  { value: "duplicate", label: "تکراری" },
+  { value: "fake", label: "غیرواقعی" },
+  { value: "inappropriate", label: "نامناسب" },
+  { value: "other", label: "دلیل دیگر" },
+] as const;
+
 export const ITEM_TYPE_CONFIG = {
   lost: {
     label: "گم‌شده",

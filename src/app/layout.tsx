@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
+import { getSessionUser } from "@/lib/auth";
 
 /**
  * Vazirmatn — bundled locally so the app has no runtime dependency on
@@ -39,15 +40,17 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getSessionUser();
+
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable}>
       <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
-        <SiteHeader />
+        <SiteHeader user={user} />
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <Toaster />

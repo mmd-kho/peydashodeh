@@ -8,12 +8,13 @@ import {
   FileQuestion,
   Hash,
   MapPin,
-  MessageSquareLock,
   ShieldCheck,
   Tag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { ClaimDialog } from "@/components/listings/claim-dialog";
+import { ReportDialog } from "@/components/listings/report-dialog";
 import {
   ItemTypeBadge,
   StatusBadge,
@@ -168,12 +169,9 @@ export function ListingDetailsView({ listing }: { listing: Listing | null }) {
               </p>
             ) : listing.acceptsFollowUpChat ? (
               <div>
-                <Button className="min-h-11 w-full gap-2" disabled>
-                  <MessageSquareLock className="h-4 w-4" aria-hidden="true" />
-                  ارسال درخواست پیگیری
-                </Button>
+                <ClaimDialog listingId={listing.id} />
                 <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
-                  این قابلیت به‌زودی فعال می‌شود.
+                  گفتگوی خصوصی فقط میان شما و ثبت‌کنندهٔ آگهی است.
                 </p>
               </div>
             ) : (
@@ -191,14 +189,7 @@ export function ListingDetailsView({ listing }: { listing: Listing | null }) {
               اگر این آگهی نامناسب، تکراری یا غیرواقعی است، به مدیر سامانه
               گزارش دهید.
             </p>
-            <Button
-              variant="outline"
-              className="min-h-10 w-full"
-              disabled
-              title="به‌زودی فعال می‌شود"
-            >
-              گزارش آگهی (به‌زودی)
-            </Button>
+            <ReportDialog listingId={listing.id} />
           </div>
         </aside>
       </div>

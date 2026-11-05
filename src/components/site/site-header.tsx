@@ -3,10 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, Plus, X } from "lucide-react";
+import { LayoutDashboard, LogIn, LogOut, Menu, Plus, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
+import type { SessionUser } from "@/lib/auth";
 
 const NAV_ITEMS = [
   { href: "/", label: "صفحهٔ اصلی", exact: true },
@@ -15,7 +25,7 @@ const NAV_ITEMS = [
   { href: "/guide", label: "راهنما", match: "/guide" },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -56,6 +66,59 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="hidden min-h-9 gap-2 px-3 sm:inline-flex"
+                  aria-label="منوی حساب کاربری"
+                >
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                  <span className="max-w-28 truncate">{user.name}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel className="text-xs text-muted-foreground" dir="ltr">
+                  {user.email}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {user.role === "admin" && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin">
+                      <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                      پنل مدیریت
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem asChild>
+                  <form action={logoutAction} className="w-full">
+                    <button
+                      type="submit"
+                      className="flex w-full items-center gap-2 rounded-sm text-destructive outline-none focus:bg-muted"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      خروج از حساب
+                    </button>
+                  </form>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="hidden min-h-9 gap-1.5 px-3 sm:inline-flex"
+            >
+              <Link href="/login">
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                ورود
+              </Link>
+            </Button>
+          )}
+
           <Button
             asChild
             size="sm"
@@ -109,6 +172,40 @@ export function SiteHeader() {
                 </li>
               ))}
               <li className="pt-2">
+                {user ? (
+                  <div className="flex flex-col gap-2">
+                    {user.role === "admin" && (
+                      <Button asChild variant="outline" className="w-full gap-1.5">
+                        <Link
+                          href="/admin"
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                          پنل مدیریت
+                        </Link>
+                      </Button>
+                    )}
+                    <form action={logoutAction}>
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        className="w-full gap-1.5 text-destructive"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        خروج از حساب
+                      </Button>
+                    </form>
+                  </div>
+                ) : (
+                  <Button asChild variant="outline" className="w-full gap-1.5">
+                    <Link href="/login" onClick={() => setMobileOpen(false)}>
+                      <LogIn className="h-4 w-4" aria-hidden="true" />
+                      ورود به حساب
+                    </Link>
+                  </Button>
+                )}
+              </li>
+              <li>
                 <Button asChild className="w-full gap-1.5">
                   <Link
                     href="/listings/new"

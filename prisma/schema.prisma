@@ -28,11 +28,107 @@ model Listing {
   /// مسیر نسبی فایل تصویر ذخیره‌شده (null = بدون تصویر)
   imagePath           String?
   acceptsFollowUpChat Boolean  @default(true)
+  /// توکن محرمانه مدیریت آگهی برای ثبت‌کنندهٔ بدون حساب (ردیف‌های قدیمی با SQL پر می‌شوند)
+  manageToken         String?  @unique
+  /// کاربر واردشده‌ای که این آگهی را ثبت کرده (اختیاری)
+  createdByUserId     Int?
+  createdByUser       User?    @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  /// نام درخواست‌کننده‌ای که تحویل به او تأیید شده است
+  handedOverTo        String?
+  handedOverAt        DateTime?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+
+  claims    ClaimRequest[]
+  reports   Report[]
 
   @@index([itemType, status])
   @@index([createdAt])
   @@index([category])
   @@index([eventDate])
+}
+
+/// کاربر سامانه (ثبت‌کننده/درخواست‌کننده/مدیر)
+model User {
+  id           Int      @id @default(autoincrement())
+  /// ایمیل یکتا (حروف کوچک؛ صرفاً شناسهٔ ورود است)
+  email        String   @unique
+  /// هش رمز با scrypt به شکل "s1$salt$hash"
+  passwordHash String
+  name         String
+  /// "user" | "admin"
+  role         String   @default("user")
+  createdAt    DateTime @default(now())
+
+  sessions Session[]
+  listings Listing[]
+}
+
+/// نشست ورود — کوکی فقط توکن خام را دارد؛ اینجا هش آن ذخیره می‌شود
+model Session {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// تصویر ذخیره‌شده در خود دیتابیس (درایور پیش‌فرض ذخیره‌سازی)
+model Image {
+  id        String   @id
+  mime      String
+  bytes     Bytes
+  createdAt DateTime @default(now())
+}
+
+/// درخواست پیگیری «این وسیله مال من است»
+model ClaimRequest {
+  id           Int      @id @default(autoincrement())
+  listingId    Int
+  listing      Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  /// توکن محرمانهٔ دسترسی درخواست‌کننده به گفتگو
+  claimToken   String   @unique
+  claimantName String
+  /// راه تماس — خصوصی؛ فقط ثبت‌کننده و مدیر می‌بینند
+  contact      String
+  /// شواهد مالکیت — خصوصی
+  evidence     String
+  /// "pending" | "accepted" | "rejected"
+  status       String   @default("pending")
+  createdAt    DateTime @default(now())
+
+  messages ThreadMessage[]
+
+  @@index([listingId])
+}
+
+/// پیام‌های گفتگوی خصوصی پیگیری
+model ThreadMessage {
+  id             Int          @id @default(autoincrement())
+  claimRequestId Int
+  claimRequest   ClaimRequest @relation(fields: [claimRequestId], references: [id], onDelete: Cascade)
+  /// "claimant" | "owner" | "admin"
+  senderRole     String
+  body           String
+  createdAt      DateTime     @default(now())
+
+  @@index([claimRequestId])
+}
+
+/// گزارش آگهی نامناسب
+model Report {
+  id        Int      @id @default(autoincrement())
+  listingId Int
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  /// "spam" | "inappropriate" | "duplicate" | "fake" | "other"
+  reason    String
+  details   String   @default("")
+  /// "open" | "resolved"
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+
+  @@index([listingId])
 }
