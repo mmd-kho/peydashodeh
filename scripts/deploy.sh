@@ -12,6 +12,11 @@ cd "$(dirname "$0")/.."
 : "${VERCEL_TOKEN:?VERCEL_TOKEN is required}"
 : "${SUPABASE_DB_URL:?SUPABASE_DB_URL is required}"
 
+# Recover from an interrupted previous run (schema may have stayed flipped)
+if [ -f prisma/schema.sqlite.bak ]; then
+  mv prisma/schema.sqlite.bak prisma/schema.prisma
+fi
+
 echo "==> [1/2] Switching Prisma provider to postgres and generating client"
 cp prisma/schema.prisma prisma/schema.sqlite.bak
 sed -i 's/provider = "sqlite"/provider = "postgresql"/' prisma/schema.prisma
@@ -21,8 +26,6 @@ bunx prisma generate
 
 echo "==> [2/2] Deploying to Vercel"
 vercel deploy --prod --yes --token "$VERCEL_TOKEN" \
-  ${VERCEL_SCOPE:+--scope "$VERCEL_SCOPE"} \
-  --name peydashodeh \
-  --env DATABASE_URL="$SUPABASE_DB_URL"
+  ${VERCEL_SCOPE:+--scope "$VERCEL_SCOPE"}
 
 echo "==> Done. Permanent URL is printed above."
