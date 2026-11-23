@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { sendOwnerMessageAction, decideClaimAction } from "@/app/actions/claims";
-import { ChatForm } from "@/components/listings/chat-form";
+import { decideClaimAction } from "@/app/actions/claims";
+import { LiveChat } from "@/components/listings/live-chat";
 import { DecisionButtons } from "@/components/listings/decision-buttons";
 import {
-  ClaimThread,
   InvalidTokenState,
   ManageListingSummary,
 } from "@/components/listings/private-thread";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { toPersianDigits } from "@/lib/format";
 import { ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -42,14 +42,6 @@ export default async function ManageListingPage({
     );
   }
 
-  async function sendMessage(
-    prev: { error?: string; success?: boolean },
-    formData: FormData,
-  ) {
-    "use server";
-    return sendOwnerMessageAction(prev, formData);
-  }
-
   async function decide(
     prev: { error?: string },
     formData: FormData,
@@ -61,6 +53,16 @@ export default async function ManageListingPage({
   const pendingCount = listing.claims.filter(
     (c) => c.status === "pending",
   ).length;
+
+  // تعداد پیام خوانده‌نشدهٔ هر گفتگو از سوی درخواست‌کننده
+  const unreadByClaim = new Map(
+    listing.claims.map((c) => [
+      c.id,
+      c.messages.filter(
+        (m) => m.senderRole === "claimant" && m.id > c.ownerLastReadId,
+      ).length,
+    ]),
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8 sm:px-6">
@@ -113,12 +115,25 @@ export default async function ManageListingPage({
           </Card>
         )}
 
-        {listing.claims.map((claim) => (
+        {listing.claims.map((claim) => {
+          const unreadCount = unreadByClaim.get(claim.id) ?? 0;
+          const initialMessages = claim.messages.map((m) => ({
+            id: m.id,
+            senderRole: m.senderRole,
+            body: m.body,
+            createdAt: m.createdAt.toISOString(),
+          }));
+          return (
           <Card key={claim.id}>
             <CardContent className="space-y-4 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-foreground">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
                   {claim.claimantName}
+                  {unreadCount > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-info px-1.5 text-[10px] font-bold leading-none text-white">
+                      {toPersianDigits(unreadCount)} پیام جدید
+                    </span>
+                  )}
                 </h3>
                 <ClaimStatusBadge status={claim.status} />
               </div>
@@ -160,15 +175,17 @@ export default async function ManageListingPage({
               )}
 
               <Separator />
-              <ClaimThread messages={claim.messages} viewerRole="owner" />
-              <ChatForm
-                action={sendMessage}
-                hidden={{ manageToken: token, claimId: claim.id }}
+              <LiveChat
+                endpoint={`/api/threads/owner/${token}/${claim.id}`}
+                viewerRole="owner"
+                initialMessages={initialMessages}
+                initialOtherReadId={claim.claimantLastReadId}
                 placeholder="پاسخ یا سؤال خود را بنویسید…"
               />
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </section>
 
       <p className="text-center text-xs text-muted-foreground">

@@ -30,10 +30,11 @@ import {
 } from "@/components/listings/listing-visual";
 import { RecentListings } from "@/components/listings/recent-listings";
 import { Reveal } from "@/components/site/reveal";
-import { CATEGORIES, SITE } from "@/lib/constants";
+import { CATEGORIES, SITE, PUBLIC_LISTING_STATUSES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { toPersianDigits } from "@/lib/format";
 import { toPublicListing } from "@/lib/listing-mapper";
+import { maybeExpireOldListings } from "@/lib/expiry";
 import type { Listing } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -124,8 +125,13 @@ async function getHomeData(): Promise<{
   handedCount: number;
 }> {
   try {
+    await maybeExpireOldListings();
     const [rows, activeCount, handedCount] = await Promise.all([
-      db.listing.findMany({ orderBy: { createdAt: "desc" }, take: 18 }),
+      db.listing.findMany({
+        where: { status: { in: PUBLIC_LISTING_STATUSES } },
+        orderBy: { createdAt: "desc" },
+        take: 18,
+      }),
       db.listing.count({ where: { status: "active" } }),
       db.listing.count({ where: { status: "handed_over" } }),
     ]);

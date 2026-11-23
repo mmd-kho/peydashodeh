@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { logoutAction } from "@/app/actions/auth";
 import { ThemeToggle } from "./theme-toggle";
+import { NotificationBell } from "./notification-bell";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 import type { SessionUser } from "@/lib/auth";
@@ -70,6 +71,8 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
+
+          {user && <NotificationBell />}
 
           {user ? (
             <DropdownMenu>

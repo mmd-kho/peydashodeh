@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { toPublicListing } from "@/lib/listing-mapper";
-import { CATEGORIES, LOCATIONS, SENSITIVE_IMAGE_CATEGORIES } from "@/lib/constants";
+import { CATEGORIES, LOCATIONS, SENSITIVE_IMAGE_CATEGORIES, PUBLIC_LISTING_STATUSES } from "@/lib/constants";
 import { toLatinDigits } from "@/lib/format";
 import { getSessionUser, newSecretToken } from "@/lib/auth";
 import { IMAGE_MAX_MB, IMAGE_TYPES, saveListingImage } from "@/lib/storage";
+import { maybeExpireOldListings } from "@/lib/expiry";
 import type { CategoryValue, ItemType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +44,43 @@ function str(v: FormDataEntryValue | string | null | undefined): string {
 /* GET /api/listings — فهرست + جست‌وجو + فیلتر                          */
 /* ------------------------------------------------------------------ */
 
+/** جست‌وجوی هوشمند با شباهت سه‌حرفی (pg_trgm) روی Postgres؛ در لوکال از فیلتر کد استفاده می‌شود. */
+async function smartSearchIds(
+  q: string,
+): Promise<{ id: number; score: number }[] | null> {
+  if (!(process.env.DATABASE_URL ?? "").startsWith("postgres")) return null;
+  try {
+    const normalized = normalize(q);
+    const tokens = normalized.split(/\s+/).filter(Boolean).slice(0, 6);
+    const terms = tokens.length ? tokens : [normalized];
+    if (!terms[0]) return null;
+
+    const conditions = terms.map(
+      (t) =>
+        Prisma.sql`("title" % ${t} OR "descriptionPublic" % ${t} OR "locationText" % ${t}
+          OR "title" ILIKE ${`%${t}%`} OR "descriptionPublic" ILIKE ${`%${t}%`} OR "locationText" ILIKE ${`%${t}%`})`,
+    );
+    const whereSql = Prisma.join(conditions, " AND ");
+
+    const rows = await db.$queryRaw<{ id: number; score: number }[]>(
+      Prisma.sql`SELECT id,
+        GREATEST(
+          similarity("title", ${q}),
+          similarity("descriptionPublic", ${q}),
+          similarity("locationText", ${q})
+        ) + (CASE WHEN "title" ILIKE ${`%${q}%`} THEN 0.4 ELSE 0 END) AS score
+      FROM "Listing"
+      WHERE ${whereSql}
+      LIMIT 300`,
+    );
+    return rows.map((r) => ({ id: Number(r.id), score: Number(r.score) }));
+  } catch (err) {
+    // دیتابیس آماده نیست (مثلاً افزونه فعال نشده) — مسیر عادی استفاده می‌شود
+    console.warn("smart search unavailable, falling back:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
@@ -64,35 +103,53 @@ export async function GET(request: Request) {
   if (location) where.locationText = location;
   if (ISO_DATE.test(from)) where.eventDate = { ...(where.eventDate as object ?? {}), gte: from };
   if (ISO_DATE.test(to)) where.eventDate = { ...(where.eventDate as object ?? {}), lte: to };
+  // فهرست عمومی فقط وضعیت‌های قابل نمایش را می‌بیند (منقضی/بسته/رد حذف می‌شوند)
+  where.status = { in: PUBLIC_LISTING_STATUSES };
 
   try {
-    // Structured filters run in the database; the free-text query is matched
-    // against normalized Persian text (DB rows keep canonical forms).
-    const candidates = await db.listing.findMany({
-      where,
-      orderBy: { createdAt: sort === "newest" ? "desc" : "asc" },
-      take: 500,
-    });
+    await maybeExpireOldListings();
 
-    const tokens = q ? normalize(q).split(/\s+/).filter(Boolean) : [];
-    const filtered = tokens.length
-      ? candidates.filter((l) => {
-          const catLabel =
-            CATEGORY_LABEL_MAP.find((c) => c.value === l.category)?.label ?? "";
-          const haystack = normalize(
-            `${l.title} ${l.descriptionPublic} ${l.locationText} ${catLabel}`,
-          );
-          return tokens.every((t) => haystack.includes(t));
-        })
-      : candidates;
+    // Structured filters run in the database; the free-text query uses
+    // trigram similarity on Postgres, or normalized matching as fallback.
+    let rows: Parameters<typeof toPublicListing>[0][];
+    let total = 0;
+
+    const scored = q ? await smartSearchIds(q) : null;
+    if (scored) {
+      const idOrder = new Map(scored.map((s) => [s.id, s.score]));
+      const matched = await db.listing.findMany({
+        where: { ...where, id: { in: scored.map((s) => s.id) } },
+      });
+      matched.sort((a, b) => (idOrder.get(b.id) ?? 0) - (idOrder.get(a.id) ?? 0));
+      total = matched.length;
+      rows = matched.slice((page - 1) * pageSize, page * pageSize);
+    } else {
+      const candidates = await db.listing.findMany({
+        where,
+        orderBy: { createdAt: sort === "newest" ? "desc" : "asc" },
+        take: 500,
+      });
+
+      const tokens = q ? normalize(q).split(/\s+/).filter(Boolean) : [];
+      const filtered = tokens.length
+        ? candidates.filter((l) => {
+            const catLabel =
+              CATEGORY_LABEL_MAP.find((c) => c.value === l.category)?.label ?? "";
+            const haystack = normalize(
+              `${l.title} ${l.descriptionPublic} ${l.locationText} ${catLabel}`,
+            );
+            return tokens.every((t) => haystack.includes(t));
+          })
+        : candidates;
+
+      total = filtered.length;
+      rows = filtered.slice((page - 1) * pageSize, page * pageSize);
+    }
 
     const lostCount = await db.listing.count({ where: { itemType: "lost" } });
     const foundCount = await db.listing.count({ where: { itemType: "found" } });
 
-    const total = filtered.length;
-    const items = filtered
-      .slice((page - 1) * pageSize, page * pageSize)
-      .map(toPublicListing);
+    const items = rows.map(toPublicListing);
 
     return NextResponse.json(
       { items, total, lostCount, foundCount },

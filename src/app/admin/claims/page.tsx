@@ -2,11 +2,9 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import {
   adminClaimDecisionAction,
-  adminSendMessageAction,
 } from "@/app/actions/admin";
 import { formatJalaliDateTime, toPersianDigits } from "@/lib/format";
-import { ChatForm } from "@/components/listings/chat-form";
-import { ClaimThread } from "@/components/listings/private-thread";
+import { LiveChat } from "@/components/listings/live-chat";
 import { SubmitButton } from "@/components/site/submit-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -56,11 +54,22 @@ export default async function AdminClaimsPage({
         ))}
       </nav>
 
-      {claims.map((c) => (
+      {claims.map((c) => {
+        const unreadCount = c.messages.filter(
+          (m) =>
+            m.senderRole !== "admin" && m.id > c.ownerLastReadId,
+        ).length;
+        const initialMessages = c.messages.map((m) => ({
+          id: m.id,
+          senderRole: m.senderRole,
+          body: m.body,
+          createdAt: m.createdAt.toISOString(),
+        }));
+        return (
         <Card key={c.id}>
           <CardContent className="space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-foreground">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
                 {c.claimantName} —{" "}
                 <Link
                   href={`/listings/${c.listing.id}`}
@@ -68,6 +77,11 @@ export default async function AdminClaimsPage({
                 >
                   {c.listing.title}
                 </Link>
+                {unreadCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-info px-1.5 text-[10px] font-bold leading-none text-white">
+                    {toPersianDigits(unreadCount)} پیام جدید
+                  </span>
+                )}
               </h3>
               <ClaimStatusBadge status={c.status} />
             </div>
@@ -103,11 +117,17 @@ export default async function AdminClaimsPage({
             )}
 
             <Separator />
-            <ClaimThread messages={c.messages} viewerRole="admin" />
-            <AdminChatBox claimId={c.id} />
+            <LiveChat
+              endpoint={`/api/threads/admin/${c.id}`}
+              viewerRole="admin"
+              initialMessages={initialMessages}
+              initialOtherReadId={Math.max(c.claimantLastReadId, c.ownerLastReadId)}
+              placeholder="پیام مدیر سامانه…"
+            />
           </CardContent>
         </Card>
-      ))}
+        );
+      })}
 
       {claims.length === 0 && (
         <Card>
@@ -157,19 +177,6 @@ function AdminDecisionButtons({ claimId }: { claimId: number }) {
         </SubmitButton>
       </form>
     </div>
-  );
-}
-
-function AdminChatBox({ claimId }: { claimId: number }) {
-  return (
-    <ChatForm
-      action={async (prev, formData: FormData) => {
-        "use server";
-        return adminSendMessageAction(prev, formData);
-      }}
-      hidden={{ claimId }}
-      placeholder="پیام مدیر سامانه…"
-    />
   );
 }
 

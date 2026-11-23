@@ -7,7 +7,8 @@ export type ListingStatus =
   | "under_review"
   | "handed_over"
   | "closed"
-  | "rejected";
+  | "rejected"
+  | "expired";
 
 export type CategoryValue =
   | "documents"

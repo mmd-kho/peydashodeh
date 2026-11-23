@@ -2,6 +2,8 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { toPersianDigits } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
+import { ArrowLeft, BellRing, CheckCircle2, Handshake, Inbox, ClipboardList, ShieldAlert, Users } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -18,26 +20,87 @@ export default async function AdminDashboardPage() {
       db.user.count(),
     ]);
 
-  const stats = [
-    { label: "کل آگهی‌ها", value: totalListings, href: "/admin/listings" },
-    { label: "آگهی فعال", value: activeListings, href: "/admin/listings" },
-    { label: "تحویل‌شده", value: handedListings, href: "/admin/listings" },
-    { label: "درخواست در انتظار", value: pendingClaims, href: "/admin/claims" },
-    { label: "گزارش باز", value: openReports, href: "/admin/reports" },
-    { label: "کاربران", value: totalUsers, href: "/admin/listings" },
+  const stats: {
+    label: string;
+    value: number;
+    href: string;
+    icon: LucideIcon;
+    tone: string;
+  }[] = [
+    {
+      label: "کل آگهی‌ها",
+      value: totalListings,
+      href: "/admin/listings",
+      icon: Inbox,
+      tone: "bg-info-soft text-info",
+    },
+    {
+      label: "آگهی فعال",
+      value: activeListings,
+      href: "/admin/listings",
+      icon: ClipboardList,
+      tone: "bg-success-soft text-success",
+    },
+    {
+      label: "تحویل‌شده",
+      value: handedListings,
+      href: "/admin/listings",
+      icon: Handshake,
+      tone: "bg-info-soft text-info",
+    },
+    {
+      label: "درخواست در انتظار",
+      value: pendingClaims,
+      href: "/admin/claims",
+      icon: BellRing,
+      tone: "bg-warning-soft text-warning",
+    },
+    {
+      label: "گزارش باز",
+      value: openReports,
+      href: "/admin/reports",
+      icon: ShieldAlert,
+      tone: "bg-danger-soft text-destructive",
+    },
+    {
+      label: "کاربران",
+      value: totalUsers,
+      href: "/admin/listings",
+      icon: Users,
+      tone: "bg-muted text-foreground",
+    },
   ];
+
+  const tasks: { text: string; href: string; linkText: string }[] = [];
+  if (pendingClaims > 0)
+    tasks.push({
+      text: `${toPersianDigits(pendingClaims)} درخواست پیگیری در انتظار بررسی`,
+      href: "/admin/claims",
+      linkText: "بررسی درخواست‌ها",
+    });
+  if (openReports > 0)
+    tasks.push({
+      text: `${toPersianDigits(openReports)} گزارش آگهی باز`,
+      href: "/admin/reports",
+      linkText: "بررسی گزارش‌ها",
+    });
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="group">
-            <Card className="transition-colors group-hover:border-primary/40">
-              <CardContent className="p-4 text-center">
-                <p className="text-2xl font-extrabold text-primary">
+            <Card className="h-full transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-md">
+              <CardContent className="flex h-full flex-col gap-2 p-4">
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${s.tone}`}
+                >
+                  <s.icon className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <p className="text-xl font-extrabold leading-7 text-foreground">
                   {toPersianDigits(s.value)}
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                <p className="text-[11px] leading-4 text-muted-foreground">
                   {s.label}
                 </p>
               </CardContent>
@@ -48,38 +111,31 @@ export default async function AdminDashboardPage() {
 
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-2 text-sm font-bold text-foreground">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground">
+            <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
             کارهای در انتظار
           </h2>
-          {pendingClaims === 0 && openReports === 0 ? (
+          {tasks.length === 0 ? (
             <p className="text-sm leading-7 text-muted-foreground">
               همه‌چیز بررسی شده است. چیزی در انتظار نیست.
             </p>
           ) : (
-            <ul className="space-y-1.5 text-sm leading-7 text-foreground">
-              {pendingClaims > 0 && (
-                <li>
-                  • {toPersianDigits(pendingClaims)} درخواست پیگیری در انتظار
-                  بررسی —{" "}
+            <ul className="space-y-2">
+              {tasks.map((t) => (
+                <li
+                  key={t.href}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2.5 text-sm text-foreground"
+                >
+                  <span>{t.text}</span>
                   <Link
-                    href="/admin/claims"
-                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    href={t.href}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-info transition-colors hover:text-primary"
                   >
-                    بررسی درخواست‌ها
+                    {t.linkText}
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </li>
-              )}
-              {openReports > 0 && (
-                <li>
-                  • {toPersianDigits(openReports)} گزارش آگهی باز —{" "}
-                  <Link
-                    href="/admin/reports"
-                    className="font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    بررسی گزارش‌ها
-                  </Link>
-                </li>
-              )}
+              ))}
             </ul>
           )}
         </CardContent>

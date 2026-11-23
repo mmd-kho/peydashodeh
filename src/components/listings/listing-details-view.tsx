@@ -167,6 +167,20 @@ export function ListingDetailsView({ listing }: { listing: Listing | null }) {
               <p className="rounded-lg bg-info-soft p-3 text-xs leading-6 text-info">
                 این وسیله تحویل داده شده است و پیگیری جدیدی پذیرفته نمی‌شود.
               </p>
+            ) : listing.status === "expired" ? (
+              <div className="space-y-2">
+                <p className="rounded-lg bg-muted p-3 text-xs leading-6 text-muted-foreground">
+                  این آگهی مدت زیادی ثبت شده و منقضی شده است؛ پیگیری جدید
+                  پذیرفته نمی‌شود. اگر همین وسیله را دارید، آگهی تازه ثبت کنید.
+                </p>
+                <Button asChild variant="outline" className="min-h-10 w-full">
+                  <Link href="/listings/new">ثبت آگهی جدید</Link>
+                </Button>
+              </div>
+            ) : listing.status === "closed" || listing.status === "rejected" ? (
+              <p className="rounded-lg bg-muted p-3 text-xs leading-6 text-muted-foreground">
+                این آگهی بسته شده است و پیگیری جدیدی پذیرفته نمی‌شود.
+              </p>
             ) : listing.acceptsFollowUpChat ? (
               <div>
                 <ClaimDialog listingId={listing.id} />

@@ -72,7 +72,22 @@ export const STATUS_CONFIG: Record<
     className: "bg-danger-soft text-destructive border-destructive/25",
     dotClassName: "bg-destructive",
   },
+  expired: {
+    label: "منقضی‌شده",
+    className: "bg-muted text-muted-foreground border-border",
+    dotClassName: "bg-muted-foreground",
+  },
 };
+
+/** وضعیت‌هایی که در فهرست عمومی نمایش داده می‌شوند. */
+export const PUBLIC_LISTING_STATUSES: ListingStatus[] = [
+  "active",
+  "under_review",
+  "handed_over",
+];
+
+/** آگهی‌های قدیمی‌تر از این مقدار روز، خودکار منقضی می‌شوند. */
+export const LISTING_EXPIRY_DAYS = 90;
 
 /** دلایل گزارش آگهی نامناسب. */
 export const REPORT_REASONS = [

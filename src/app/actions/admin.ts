@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { notifyUser } from "@/lib/notify";
 
 async function requireAdmin() {
   const user = await getSessionUser();
@@ -23,6 +24,7 @@ const LISTING_STATUSES = [
   "handed_over",
   "closed",
   "rejected",
+  "expired",
 ];
 
 export async function setListingStatusAction(
@@ -116,6 +118,20 @@ export async function adminClaimDecisionAction(
       },
     });
   }
+
+  // اعلان نتیجهٔ بررسی به درخواست‌کننده (اگر با حساب واردشده باشد)
+  if (claim.claimantUserId) {
+    await notifyUser(claim.claimantUserId, {
+      type: decision === "accepted" ? "claim_accepted" : "claim_rejected",
+      title:
+        decision === "accepted"
+          ? "درخواست پیگیری شما تأیید شد"
+          : "درخواست پیگیری شما رد شد",
+      body: claim.listing.title,
+      linkUrl: `/claims/${claim.claimToken}`,
+    });
+  }
+
   revalidatePath("/admin/claims");
   revalidatePath(`/manage/${claim.listing.manageToken}`);
   revalidatePath("/listings");

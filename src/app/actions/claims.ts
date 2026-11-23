@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { newSecretToken } from "@/lib/auth";
+import { getSessionUser, newSecretToken } from "@/lib/auth";
+import { notifyUser } from "@/lib/notify";
 import { REPORT_REASONS } from "@/lib/constants";
 
 /* ---------------- ارسال درخواست پیگیری ---------------- */
@@ -36,6 +37,8 @@ export async function createClaimAction(
   if (!listing || listing.status !== "active" || !listing.acceptsFollowUpChat)
     return { error: "این آگهی در حال حاضر درخواست پیگیری نمی‌پذیرد." };
 
+  const sessionUser = await getSessionUser();
+
   const claim = await db.claimRequest.create({
     data: {
       listingId,
@@ -43,8 +46,19 @@ export async function createClaimAction(
       claimantName,
       contact,
       evidence,
+      claimantUserId: sessionUser?.id ?? null,
     },
   });
+
+  // اعلان به ثبت‌کنندهٔ آگهی (اگر با حساب واردشده باشد)
+  if (listing.createdByUserId) {
+    await notifyUser(listing.createdByUserId, {
+      type: "new_claim",
+      title: "درخواست پیگیری جدید برای آگهی شما",
+      body: `${claimantName}: ${listing.title}`,
+      linkUrl: `/manage/${listing.manageToken}`,
+    });
+  }
 
   revalidatePath(`/listings/${listingId}`);
   return { claimToken: claim.claimToken };
@@ -144,6 +158,19 @@ export async function decideClaimAction(
         handedOverTo: claim.claimantName,
         handedOverAt: new Date(),
       },
+    });
+  }
+
+  // اعلان نتیجهٔ بررسی به درخواست‌کننده (اگر با حساب واردشده باشد)
+  if (claim.claimantUserId) {
+    await notifyUser(claim.claimantUserId, {
+      type: decision === "accepted" ? "claim_accepted" : "claim_rejected",
+      title:
+        decision === "accepted"
+          ? "درخواست پیگیری شما تأیید شد"
+          : "درخواست پیگیری شما رد شد",
+      body: listing.title,
+      linkUrl: `/claims/${claim.claimToken}`,
     });
   }
 

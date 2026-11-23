@@ -156,6 +156,7 @@ export function ListingsFilters({
                 aria-label="از تاریخ"
                 value={value.from || undefined}
                 onChange={(iso) => onChange({ ...value, from: iso })}
+                clearable
               />
             </div>
             <span
@@ -170,6 +171,7 @@ export function ListingsFilters({
                 aria-label="تا تاریخ"
                 value={value.to || undefined}
                 onChange={(iso) => onChange({ ...value, to: iso })}
+                clearable
               />
             </div>
           </div>

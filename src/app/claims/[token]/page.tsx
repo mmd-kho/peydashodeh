@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { db } from "@/lib/db";
-import { sendClaimantMessageAction } from "@/app/actions/claims";
-import { ChatForm } from "@/components/listings/chat-form";
+import { LiveChat } from "@/components/listings/live-chat";
 import {
-  ClaimThread,
   InvalidTokenState,
   ManageListingSummary,
 } from "@/components/listings/private-thread";
@@ -38,13 +36,13 @@ export default async function ClaimThreadPage({
     );
   }
 
-  async function sendMessage(
-    prev: { error?: string; success?: boolean },
-    formData: FormData,
-  ) {
-    "use server";
-    return sendClaimantMessageAction(prev, formData);
-  }
+  const initialMessages = claim.messages.map((m) => ({
+    id: m.id,
+    senderRole: m.senderRole,
+    body: m.body,
+    createdAt: m.createdAt.toISOString(),
+  }));
+  const initialOtherReadId = claim.ownerLastReadId;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8 sm:px-6">
@@ -91,10 +89,11 @@ export default async function ClaimThreadPage({
           <h2 className="text-sm font-bold text-foreground">
             گفتگوی خصوصی با ثبت‌کنندهٔ آگهی
           </h2>
-          <ClaimThread messages={claim.messages} viewerRole="claimant" />
-          <ChatForm
-            action={sendMessage}
-            hidden={{ claimToken: token }}
+          <LiveChat
+            endpoint={`/api/threads/claim/${token}`}
+            viewerRole="claimant"
+            initialMessages={initialMessages}
+            initialOtherReadId={initialOtherReadId}
             placeholder="پیام خود را بنویسید…"
           />
         </CardContent>
