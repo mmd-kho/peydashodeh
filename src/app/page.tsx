@@ -2,10 +2,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   ArrowLeft,
+  BadgeCheck,
+  BellRing,
   ClipboardList,
+  Glasses,
+  GraduationCap,
+  Handshake,
+  Inbox,
+  KeyRound,
   PackageSearch,
   Search,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,12 +26,16 @@ import {
 } from "@/components/ui/accordion";
 import {
   CategoryIcon,
+  getCategoryVisual,
 } from "@/components/listings/listing-visual";
 import { RecentListings } from "@/components/listings/recent-listings";
+import { Reveal } from "@/components/site/reveal";
 import { CATEGORIES, SITE } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { toPersianDigits } from "@/lib/format";
 import { toPublicListing } from "@/lib/listing-mapper";
 import type { Listing } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const FAQ_TEASERS = [
   {
@@ -56,80 +70,190 @@ const STEPS = [
   },
 ];
 
+/** نوار مزایا — سبک نوار پایینی طرح مرجع. */
+const STRIP_ITEMS = [
+  { icon: ShieldCheck, title: "حریم خصوصی", text: "اطلاعات تماس هرگز عمومی نمی‌شود" },
+  { icon: BadgeCheck, title: "احراز مالکیت", text: "ویژگی پنهان پیش از تحویل بررسی می‌شود" },
+  { icon: Handshake, title: "تحویل امن", text: "فقط با تأیید پیداکننده انجام می‌شود" },
+  { icon: BellRing, title: "پیگیری آسان", text: "گفتگوی خصوصی درون‌سایتی تا لحظه تحویل" },
+];
+
+/** آیکون‌های شناور تزئینی هیرو — فقط دسکتاپ. */
+const HERO_FLOATERS: {
+  icon: LucideIcon;
+  tile: string;
+  iconColor: string;
+  className: string;
+  delay: string;
+}[] = [
+  {
+    icon: KeyRound,
+    tile: "bg-violet-50 dark:bg-violet-400/10",
+    iconColor: "text-violet-600 dark:text-violet-400",
+    className: "top-16 left-[6%]",
+    delay: "",
+  },
+  {
+    icon: Smartphone,
+    tile: "bg-emerald-50 dark:bg-emerald-400/10",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    className: "top-48 left-[15%]",
+    delay: "anim-delay-2",
+  },
+  {
+    icon: Glasses,
+    tile: "bg-lime-50 dark:bg-lime-400/10",
+    iconColor: "text-lime-600 dark:text-lime-400",
+    className: "bottom-24 left-[5%]",
+    delay: "anim-delay-3",
+  },
+  {
+    icon: PackageSearch,
+    tile: "bg-sky-50 dark:bg-sky-400/10",
+    iconColor: "text-sky-600 dark:text-sky-400",
+    className: "top-10 left-[24%]",
+    delay: "anim-delay-4",
+  },
+];
+
 export const dynamic = "force-dynamic";
 
-async function getRecentListings(): Promise<Listing[]> {
+async function getHomeData(): Promise<{
+  recent: Listing[];
+  activeCount: number;
+  handedCount: number;
+}> {
   try {
-    const rows = await db.listing.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 18,
-    });
-    return rows.map(toPublicListing);
+    const [rows, activeCount, handedCount] = await Promise.all([
+      db.listing.findMany({ orderBy: { createdAt: "desc" }, take: 18 }),
+      db.listing.count({ where: { status: "active" } }),
+      db.listing.count({ where: { status: "handed_over" } }),
+    ]);
+    return { recent: rows.map(toPublicListing), activeCount, handedCount };
   } catch (err) {
-    console.error("Failed to load recent listings:", err);
-    return [];
+    console.error("Failed to load home data:", err);
+    return { recent: [], activeCount: 0, handedCount: 0 };
   }
 }
 
+function SectionHeading({
+  titleId,
+  icon: Icon,
+  title,
+  description,
+  action,
+}: {
+  titleId: string;
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info shadow-sm">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 id={titleId} className="text-xl font-bold text-foreground">
+            {title}
+          </h2>
+          {description && (
+            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+          )}
+        </div>
+      </div>
+      {action}
+    </div>
+  );
+}
+
 export default async function HomePage() {
-  const recentListings = await getRecentListings();
+  const { recent: recentListings, activeCount, handedCount } = await getHomeData();
 
   return (
     <div className="flex flex-col">
-      {/* Hero */}
-      <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      {/* ---------- Hero ---------- */}
+      <section className="hero-grad relative overflow-hidden">
+        <div aria-hidden="true" className="hero-dots absolute inset-0" />
+
+        {/* آیکون‌های شناور تزئینی — فقط دسکتاپ */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+          {HERO_FLOATERS.map((f, i) => (
+            <span
+              key={i}
+              className={cn(
+                "animate-float absolute flex h-14 w-14 items-center justify-center rounded-2xl shadow-lg shadow-navy/10 ring-1 ring-border",
+                f.tile,
+                f.iconColor,
+                f.className,
+                f.delay,
+              )}
+            >
+              <f.icon className="h-6 w-6" />
+            </span>
+          ))}
+        </div>
+
+        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="max-w-2xl">
-            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium">
+            <p className="animate-fade-up mb-4 inline-flex items-center gap-2 rounded-full border border-info/30 bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
+              <GraduationCap className="h-4 w-4 text-info" aria-hidden="true" />
               {SITE.university}
             </p>
-            <h1 className="text-2xl font-bold leading-snug sm:text-3xl md:text-4xl">
-              وسیله‌ای گم کرده‌اید یا چیزی پیدا کرده‌اید؟
+
+            <h1 className="animate-fade-up anim-delay-1 text-3xl font-extrabold leading-[1.4] text-foreground sm:text-4xl">
+              چیزی گم کرده‌اید؟
+              <br />
+              شاید کسی{" "}
+              <span className="text-blue-600 dark:text-blue-400">
+                پیدا کرده باشد!
+              </span>
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-8 text-primary-foreground/85 sm:text-base">
+
+            <p className="animate-fade-up anim-delay-2 mt-4 max-w-xl text-sm leading-8 text-muted-foreground sm:text-base">
               «پیداشده» مرجع مرکزی ثبت و جست‌وجوی وسایل گم‌شده و پیداشده در
-              دانشگاه است. به‌جای گشتن ساعت‌ها در کلاس‌ها و گروه‌های
-              پیام‌رسان، یک‌جا ثبت کنید، یک‌جا جست‌وجو کنید — بدون افشای
-              اطلاعات خصوصی.
+              دانشگاه است. به‌جای گشتن ساعت‌ها در کلاس‌ها و گروه‌های پیام‌رسان،
+              یک‌جا ثبت کنید، یک‌جا جست‌وجو کنید — بدون افشای اطلاعات خصوصی.
             </p>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="animate-fade-up anim-delay-3 mt-7 flex flex-col gap-3 sm:flex-row">
               <Button
                 asChild
                 size="lg"
-                variant="secondary"
-                className="min-h-12 flex-1 gap-2 bg-white text-primary hover:bg-white/90 sm:flex-none sm:px-6"
+                className="min-h-12 flex-1 gap-2 rounded-full bg-blue-600 px-7 text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 sm:flex-none"
               >
-                <Link href="/listings/new?type=lost">
-                  <PackageSearch className="h-5 w-5" aria-hidden="true" />
-                  ثبت وسیلهٔ گم‌شده
+                <Link href="/listings">
+                  <Search className="h-5 w-5" aria-hidden="true" />
+                  جست‌وجو در آگهی‌ها
                 </Link>
               </Button>
               <Button
                 asChild
                 size="lg"
                 variant="outline"
-                className="min-h-12 flex-1 gap-2 border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white sm:flex-none sm:px-6"
+                className="min-h-12 flex-1 gap-2 rounded-full border-border bg-card px-7 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent sm:flex-none"
               >
-                <Link href="/listings/new?type=found">
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                  ثبت وسیلهٔ پیداشده
+                <Link href="/listings/new">
+                  <PackageSearch className="h-5 w-5" aria-hidden="true" />
+                  ثبت آگهی جدید
                 </Link>
               </Button>
             </div>
 
-            {/* Search bar — plain GET form, works even before JS loads */}
+            {/* نوار جست‌وجو — فرم GET ساده؛ حتی پیش از بارگذاری جاوااسکریپت کار می‌کند */}
             <form
               action="/listings"
               method="get"
               role="search"
-              className="mt-8"
+              className="animate-fade-up anim-delay-4 mt-8 max-w-xl"
             >
               <label htmlFor="home-search" className="sr-only">
                 جست‌وجو در آگهی‌ها
               </label>
-              <div className="flex overflow-hidden rounded-xl border border-white/25 bg-card shadow-lg">
-                <span className="flex items-center ps-4 text-muted-foreground">
+              <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1.5 shadow-xl shadow-navy/10 transition-shadow duration-300 focus-within:shadow-2xl focus-within:shadow-blue-600/10">
+                <span className="flex items-center ps-3 text-muted-foreground">
                   <Search className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <input
@@ -137,155 +261,268 @@ export default async function HomePage() {
                   name="q"
                   type="search"
                   placeholder="نام وسیله، دسته‌بندی یا محل را جست‌وجو کنید"
-                  className="min-h-12 w-full bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  className="min-h-11 w-full bg-transparent px-1 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
-                <Button type="submit" className="m-1.5 shrink-0 px-5">
+                <Button type="submit" className="m-0.5 shrink-0 rounded-full px-5">
                   جست‌وجو
                 </Button>
               </div>
             </form>
+
+            {/* آمار زنده */}
+            <div className="animate-fade-up anim-delay-5 mt-8 flex flex-wrap items-center gap-x-7 gap-y-2">
+              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-success" aria-hidden="true" />
+                <span className="text-lg font-bold text-foreground">
+                  {toPersianDigits(activeCount)}
+                </span>
+                آگهی فعال
+              </span>
+              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="h-2 w-2 rounded-full bg-info" aria-hidden="true" />
+                <span className="text-lg font-bold text-foreground">
+                  {toPersianDigits(handedCount)}
+                </span>
+                وسیله تحویل‌شده
+              </span>
+              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                <Sparkles className="h-4 w-4 text-warning" aria-hidden="true" />
+                <span className="text-lg font-bold text-foreground">
+                  {toPersianDigits(CATEGORIES.length)}
+                </span>
+                دسته‌بندی
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Categories */}
-      <section aria-labelledby="categories-title" className="mx-auto w-full max-w-6xl px-4 pt-12 sm:px-6">
-        <div className="mb-5 flex items-end justify-between gap-3">
-          <div>
-            <h2 id="categories-title" className="text-xl font-bold text-foreground">
-              دسته‌بندی‌های پرکاربرد
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              آگهی‌ها را بر اساس نوع وسیله ببینید.
-            </p>
-          </div>
-        </div>
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-9">
-          {CATEGORIES.map((c) => (
-            <li key={c.value}>
+      {/* ---------- دسته‌بندی‌ها ---------- */}
+      <Reveal>
+        <section
+          aria-labelledby="categories-title"
+          className="mx-auto w-full max-w-6xl px-4 pt-14 sm:px-6"
+        >
+          <SectionHeading
+            titleId="categories-title"
+            icon={ClipboardList}
+            title="دسته‌بندی وسایل"
+            description="آگهی‌ها را بر اساس نوع وسیله ببینید."
+            action={
               <Link
-                href={`/listings?category=${c.value}`}
-                className="group flex h-full flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-info/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                href="/listings"
+                className="inline-flex items-center gap-1 rounded-md text-sm font-medium text-info transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted transition-colors group-hover:bg-info-soft">
-                  <CategoryIcon
-                    category={c.value}
-                    className="h-5.5 w-5.5 text-primary"
-                  />
-                </span>
-                <span className="text-xs font-medium leading-5 text-foreground">
-                  {c.label}
-                </span>
+                مشاهدهٔ همه
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Recent listings */}
-      <section aria-labelledby="recent-title" className="mx-auto w-full max-w-6xl px-4 pt-12 sm:px-6">
-        <h2 id="recent-title" className="mb-5 text-xl font-bold text-foreground">
-          آگهی‌های تازه
-        </h2>
-        <Suspense fallback={null}>
-          <RecentListings listings={recentListings} />
-        </Suspense>
-      </section>
-
-      {/* Three-step guide */}
-      <section aria-labelledby="steps-title" className="mx-auto w-full max-w-6xl px-4 pt-12 sm:px-6">
-        <h2 id="steps-title" className="mb-5 text-xl font-bold text-foreground">
-          چطور کار می‌کند؟ سه مرحلهٔ ساده
-        </h2>
-        <ol className="grid gap-4 md:grid-cols-3">
-          {STEPS.map((step, i) => (
-            <li
-              key={step.title}
-              className="relative rounded-xl border border-border bg-card p-5 shadow-sm"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute end-4 top-4 text-4xl font-bold text-muted/80"
-              >
-                {new Intl.NumberFormat("fa-IR").format(i + 1)}
-              </span>
-              <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-info-soft">
-                <step.icon className="h-5.5 w-5.5 text-info" aria-hidden="true" />
-              </span>
-              <h3 className="mb-1.5 text-base font-semibold text-foreground">
-                {step.title}
-              </h3>
-              <p className="text-sm leading-7 text-muted-foreground">
-                {step.text}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Safety + FAQ */}
-      <section aria-labelledby="safety-title" className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <h2 id="safety-title" className="mb-4 text-xl font-bold text-foreground">
-              نکات امنیتی
-            </h2>
-            <ul className="space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm">
-              {[
-                "شمارهٔ تماس، شمارهٔ سریال یا اطلاعات هویتی را در متن عمومی آگهی ننویسید.",
-                "تحویل وسیله فقط پس از احراز مالکیت در گفتگوی خصوصی انجام شود.",
-                "ویژگی‌های پنهان وسیله (مثل حاشیه‌نویسی داخل جزوه) را فقط در همان گفتگو بگویید.",
-                "برای وسایل ارزشمند، تحویل را در حراست دانشگاه انجام دهید.",
-              ].map((tip) => (
-                <li
-                  key={tip}
-                  className="flex items-start gap-2.5 text-sm leading-7 text-muted-foreground"
-                >
-                  <ShieldCheck
-                    className="mt-1 h-4 w-4 shrink-0 text-success"
-                    aria-hidden="true"
-                  />
-                  {tip}
+            }
+          />
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-9">
+            {CATEGORIES.map((c) => {
+              const v = getCategoryVisual(c.value);
+              return (
+                <li key={c.value}>
+                  <Link
+                    href={`/listings?category=${c.value}`}
+                    className={cn(
+                      "group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-transparent p-4 text-center transition-all duration-300 hover:-translate-y-1 hover:border-border hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      v.tile,
+                    )}
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/85 shadow-sm transition-transform duration-300 group-hover:scale-110 dark:bg-white/10">
+                      <CategoryIcon
+                        category={c.value}
+                        className={cn("h-5.5 w-5.5", v.iconColor)}
+                      />
+                    </span>
+                    <span className="text-xs font-semibold leading-5 text-foreground">
+                      {c.label}
+                    </span>
+                  </Link>
                 </li>
-              ))}
-            </ul>
-            <Button asChild variant="ghost" className="mt-3 gap-1.5">
-              <Link href="/guide">
-                راهنمای کامل امنیت و حریم خصوصی
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
+              );
+            })}
+          </ul>
+        </section>
+      </Reveal>
 
-          <div className="lg:col-span-3">
-            <h2 className="mb-4 text-xl font-bold text-foreground">
-              پرسش‌های متداول
-            </h2>
-            <Accordion type="single" collapsible className="rounded-xl border border-border bg-card px-4 shadow-sm">
-              {FAQ_TEASERS.map((f, i) => (
-                <AccordionItem
-                  key={f.q}
-                  value={`faq-${i}`}
-                  className={i === FAQ_TEASERS.length - 1 ? "border-b-0" : ""}
-                >
-                  <AccordionTrigger className="text-right text-sm font-medium hover:no-underline">
-                    {f.q}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-sm leading-7 text-muted-foreground">
-                    {f.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-            <Button asChild variant="ghost" className="mt-3 gap-1.5">
-              <Link href="/guide">
-                همهٔ پرسش‌های متداول
+      {/* ---------- آگهی‌های تازه ---------- */}
+      <Reveal>
+        <section
+          aria-labelledby="recent-title"
+          className="mx-auto w-full max-w-6xl px-4 pt-14 sm:px-6"
+        >
+          <SectionHeading
+            titleId="recent-title"
+            icon={Inbox}
+            title="آگهی‌های تازه"
+            description="آخرین وسایل ثبت‌شده در سامانه"
+            action={
+              <Link
+                href="/listings"
+                className="inline-flex items-center gap-1 rounded-md text-sm font-medium text-info transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                مشاهدهٔ همهٔ آگهی‌ها
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
-            </Button>
+            }
+          />
+          <Suspense fallback={null}>
+            <RecentListings listings={recentListings} />
+          </Suspense>
+        </section>
+      </Reveal>
+
+      {/* ---------- چطور کار می‌کند ---------- */}
+      <Reveal>
+        <section
+          aria-labelledby="steps-title"
+          className="mx-auto w-full max-w-6xl px-4 pt-14 sm:px-6"
+        >
+          <SectionHeading
+            titleId="steps-title"
+            icon={BadgeCheck}
+            title="چطور کار می‌کند؟"
+            description="سه مرحلهٔ ساده تا رسیدن وسیله به صاحب واقعی‌اش"
+          />
+          <ol className="grid gap-4 md:grid-cols-3">
+            {STEPS.map((step, i) => (
+              <li
+                key={step.title}
+                className="relative rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute end-4 top-4 text-5xl font-extrabold text-muted/70"
+                >
+                  {new Intl.NumberFormat("fa-IR").format(i + 1)}
+                </span>
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-info-soft">
+                  <step.icon className="h-5.5 w-5.5 text-info" aria-hidden="true" />
+                </span>
+                <h3 className="mb-1.5 text-base font-semibold text-foreground">
+                  {step.title}
+                </h3>
+                <p className="text-sm leading-7 text-muted-foreground">
+                  {step.text}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </Reveal>
+
+      {/* ---------- نوار مزایا ---------- */}
+      <Reveal>
+        <section
+          aria-labelledby="strip-title"
+          className="mx-auto w-full max-w-6xl px-4 pt-14 sm:px-6"
+        >
+          <h2 id="strip-title" className="sr-only">
+            مزایای سامانه پیداشده
+          </h2>
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-navy via-[#1d3f66] to-[#2563eb] p-6 text-white shadow-xl shadow-navy/20 sm:p-8">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 opacity-20"
+              style={{
+                backgroundImage:
+                  "radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px)",
+                backgroundSize: "20px 20px",
+              }}
+            />
+            <div className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {STRIP_ITEMS.map((s) => (
+                <div key={s.title} className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
+                    <s.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold">{s.title}</p>
+                    <p className="mt-1 text-xs leading-6 text-white/75">
+                      {s.text}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Reveal>
+
+      {/* ---------- نکات امنیتی + پرسش‌های متداول ---------- */}
+      <Reveal>
+        <section
+          aria-labelledby="safety-title"
+          className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6"
+        >
+          <div className="grid gap-6 lg:grid-cols-5">
+            <div className="lg:col-span-2">
+              <h2 id="safety-title" className="mb-4 text-xl font-bold text-foreground">
+                نکات امنیتی
+              </h2>
+              <ul className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
+                {[
+                  "شمارهٔ تماس، شمارهٔ سریال یا اطلاعات هویتی را در متن عمومی آگهی ننویسید.",
+                  "تحویل وسیله فقط پس از احراز مالکیت در گفتگوی خصوصی انجام شود.",
+                  "ویژگی‌های پنهان وسیله (مثل حاشیه‌نویسی داخل جزوه) را فقط در همان گفتگو بگویید.",
+                  "برای وسایل ارزشمند، تحویل را در حراست دانشگاه انجام دهید.",
+                ].map((tip) => (
+                  <li
+                    key={tip}
+                    className="flex items-start gap-2.5 text-sm leading-7 text-muted-foreground"
+                  >
+                    <ShieldCheck
+                      className="mt-1 h-4 w-4 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+              <Button asChild variant="ghost" className="mt-3 gap-1.5">
+                <Link href="/guide">
+                  راهنمای کامل امنیت و حریم خصوصی
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+
+            <div className="lg:col-span-3">
+              <h2 className="mb-4 text-xl font-bold text-foreground">
+                پرسش‌های متداول
+              </h2>
+              <Accordion
+                type="single"
+                collapsible
+                className="rounded-2xl border border-border bg-card px-4 shadow-sm"
+              >
+                {FAQ_TEASERS.map((f, i) => (
+                  <AccordionItem
+                    key={f.q}
+                    value={`faq-${i}`}
+                    className={i === FAQ_TEASERS.length - 1 ? "border-b-0" : ""}
+                  >
+                    <AccordionTrigger className="text-right text-sm font-medium hover:no-underline">
+                      {f.q}
+                    </AccordionTrigger>
+                    <AccordionContent className="text-sm leading-7 text-muted-foreground">
+                      {f.a}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+              <Button asChild variant="ghost" className="mt-3 gap-1.5">
+                <Link href="/guide">
+                  همهٔ پرسش‌های متداول
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+      </Reveal>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logoutAction } from "@/app/actions/auth";
+import { ThemeToggle } from "./theme-toggle";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 import type { SessionUser } from "@/lib/auth";
@@ -35,13 +36,13 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 w-full px-3 pt-3 sm:px-4">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-full border border-border/70 bg-card/90 px-3 shadow-lg shadow-navy/10 backdrop-blur sm:px-4">
         <Link
           href="/"
           aria-label="پیداشده — صفحهٔ اصلی"
           onClick={() => setMobileOpen(false)}
-          className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Logo />
         </Link>
@@ -54,8 +55,10 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
                 <Link
                   href={item.href}
                   className={cn(
-                    "rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    isActive(item) && "bg-muted text-primary",
+                    "rounded-full px-3.5 py-2 text-sm font-medium transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    isActive(item)
+                      ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {item.label}
@@ -66,6 +69,8 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
+
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -122,7 +127,7 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
           <Button
             asChild
             size="sm"
-            className="hidden min-h-9 gap-1.5 px-4 sm:inline-flex"
+            className="hidden min-h-9 gap-1.5 rounded-full px-4 sm:inline-flex"
           >
             <Link href="/listings/new">
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -153,7 +158,7 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
       {mobileOpen && (
         <div
           id="mobile-menu"
-          className="border-t border-border bg-card md:hidden"
+          className="mx-auto mt-2 max-w-6xl rounded-2xl border border-border bg-card shadow-xl md:hidden"
         >
           <nav aria-label="ناوبری موبایل" className="px-4 py-3">
             <ul className="flex flex-col gap-1">

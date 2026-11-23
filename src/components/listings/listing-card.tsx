@@ -4,26 +4,29 @@ import type { Listing } from "@/lib/types";
 import { categoryLabel } from "@/lib/constants";
 import { formatJalaliDate, toPersianDigits } from "@/lib/format";
 import { ItemTypeBadge, StatusBadge } from "./listing-badges";
-import { ListingVisual } from "./listing-visual";
+import { ListingVisual, getCategoryVisual } from "./listing-visual";
 import { TimeAgo } from "./time-ago";
+import { cn } from "@/lib/utils";
 
 export function ListingCard({ listing }: { listing: Listing }) {
+  const visual = getCategoryVisual(listing.category);
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md focus-within:shadow-md">
-      <div className="p-3 pb-0">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-info/40 hover:shadow-xl focus-within:border-info/40 focus-within:shadow-lg">
+      <div className="relative">
         <ListingVisual
           category={listing.category}
           hasImage={listing.hasImage}
           imageUrl={listing.imageUrl}
+          className="rounded-none border-b border-border/60"
         />
+        <div className="absolute top-2 start-2 flex flex-wrap gap-1.5">
+          <ItemTypeBadge type={listing.itemType} className="shadow-sm" />
+          <StatusBadge status={listing.status} className="shadow-sm" />
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <ItemTypeBadge type={listing.itemType} />
-          <StatusBadge status={listing.status} />
-        </div>
-
         <h3 className="line-clamp-1 text-base font-semibold text-foreground">
           <Link
             href={`/listings/${listing.id}`}
@@ -49,7 +52,13 @@ export function ListingCard({ listing }: { listing: Listing }) {
         </dl>
 
         <div className="mt-auto flex items-center justify-between pt-1.5">
-          <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium",
+              visual.tile,
+              visual.iconColor,
+            )}
+          >
             {categoryLabel(listing.category)}
           </span>
           <Link
@@ -75,13 +84,9 @@ export function ListingCard({ listing }: { listing: Listing }) {
 
 export function ListingCardSkeleton() {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-3 shadow-sm">
-      <div className="aspect-[16/10] w-full animate-pulse rounded-xl bg-muted" />
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div className="aspect-[16/10] w-full animate-pulse bg-muted" />
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex gap-2">
-          <div className="h-5 w-16 animate-pulse rounded-full bg-muted" />
-          <div className="h-5 w-20 animate-pulse rounded-full bg-muted" />
-        </div>
         <div className="h-5 w-3/4 animate-pulse rounded-md bg-muted" />
         <div className="h-3.5 w-1/2 animate-pulse rounded-md bg-muted" />
         <div className="h-3.5 w-2/3 animate-pulse rounded-md bg-muted" />

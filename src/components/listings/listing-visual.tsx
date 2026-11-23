@@ -16,37 +16,61 @@ import type { CategoryValue } from "@/lib/types";
 import { SENSITIVE_IMAGE_CATEGORIES, categoryLabel } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-/** Soft per-category tint used behind the icon tile. */
+/** Soft per-category tint used behind the icon tile (light + dark). */
 const CATEGORY_VISUALS: Record<
   CategoryValue,
   { icon: LucideIcon; tile: string; iconColor: string }
 > = {
   documents: {
     icon: CreditCard,
-    tile: "bg-slate-100",
-    iconColor: "text-slate-500",
+    tile: "bg-slate-100 dark:bg-slate-400/10",
+    iconColor: "text-slate-500 dark:text-slate-400",
   },
-  bags: { icon: Backpack, tile: "bg-amber-50", iconColor: "text-amber-600" },
+  bags: {
+    icon: Backpack,
+    tile: "bg-amber-50 dark:bg-amber-400/10",
+    iconColor: "text-amber-600 dark:text-amber-400",
+  },
   electronics: {
     icon: Laptop,
-    tile: "bg-sky-50",
-    iconColor: "text-sky-600",
+    tile: "bg-sky-50 dark:bg-sky-400/10",
+    iconColor: "text-sky-600 dark:text-sky-400",
   },
   mobile: {
     icon: Smartphone,
-    tile: "bg-emerald-50",
-    iconColor: "text-emerald-600",
+    tile: "bg-emerald-50 dark:bg-emerald-400/10",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
   },
-  keys: { icon: KeyRound, tile: "bg-violet-50", iconColor: "text-violet-600" },
+  keys: {
+    icon: KeyRound,
+    tile: "bg-violet-50 dark:bg-violet-400/10",
+    iconColor: "text-violet-600 dark:text-violet-400",
+  },
   stationery: {
     icon: BookOpen,
-    tile: "bg-rose-50",
-    iconColor: "text-rose-600",
+    tile: "bg-rose-50 dark:bg-rose-400/10",
+    iconColor: "text-rose-600 dark:text-rose-400",
   },
-  clothing: { icon: Shirt, tile: "bg-cyan-50", iconColor: "text-cyan-600" },
-  glasses: { icon: Glasses, tile: "bg-lime-50", iconColor: "text-lime-600" },
-  other: { icon: Package, tile: "bg-stone-100", iconColor: "text-stone-500" },
+  clothing: {
+    icon: Shirt,
+    tile: "bg-cyan-50 dark:bg-cyan-400/10",
+    iconColor: "text-cyan-600 dark:text-cyan-400",
+  },
+  glasses: {
+    icon: Glasses,
+    tile: "bg-lime-50 dark:bg-lime-400/10",
+    iconColor: "text-lime-600 dark:text-lime-400",
+  },
+  other: {
+    icon: Package,
+    tile: "bg-stone-100 dark:bg-stone-400/10",
+    iconColor: "text-stone-500 dark:text-stone-400",
+  },
 };
+
+export function getCategoryVisual(category: CategoryValue) {
+  return CATEGORY_VISUALS[category];
+}
 
 export function CategoryIcon({
   category,
@@ -131,7 +155,7 @@ export function ListingVisual({
         />
       )}
       {!showPhoto && !sensitive && (
-        <span className="absolute bottom-2 start-2 rounded-md bg-white/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+        <span className="absolute bottom-2 start-2 rounded-md bg-white/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground dark:bg-black/60">
           بدون تصویر عمومی
         </span>
       )}

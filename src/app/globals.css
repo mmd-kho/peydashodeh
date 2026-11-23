@@ -101,6 +101,106 @@
   --sidebar-ring: #2563eb;
 }
 
+/*
+ * Dark theme — same tokens, dark-optimized values.
+ * Soft colors (success-soft, info-soft, ...) become deep translucent tints.
+ */
+.dark {
+  --background: #0b1220;
+  --foreground: #e7eef8;
+  --card: #111c2f;
+  --card-foreground: #e7eef8;
+  --popover: #111c2f;
+  --popover-foreground: #e7eef8;
+  --primary: #3b82f6;
+  --primary-foreground: #f8fafc;
+  --secondary: #1a2740;
+  --secondary-foreground: #dbe7f7;
+  --muted: #16223a;
+  --muted-foreground: #94a7c2;
+  --accent: #172642;
+  --accent-foreground: #7fb0ff;
+  --destructive: #f87171;
+  --destructive-foreground: #0b1220;
+  --border: #223049;
+  --input: #2b3c5c;
+  --ring: #3b82f6;
+  --success: #4ade80;
+  --success-soft: #12301f;
+  --warning: #fbbf24;
+  --warning-soft: #2f2410;
+  --info: #60a5fa;
+  --info-soft: #142743;
+  --danger-soft: #311519;
+  --navy: #0e1930;
+  --sidebar: #111c2f;
+  --sidebar-foreground: #e7eef8;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #f8fafc;
+  --sidebar-accent: #172642;
+  --sidebar-accent-foreground: #dbe7f7;
+  --sidebar-border: #223049;
+  --sidebar-ring: #3b82f6;
+}
+
+/* ---------- Hero background (light: soft sky gradient / dark: deep navy) ---------- */
+.hero-grad {
+  background:
+    radial-gradient(110% 130% at 88% 8%, rgba(37, 99, 235, 0.14), transparent 46%),
+    radial-gradient(85% 110% at 6% 18%, rgba(37, 99, 235, 0.1), transparent 42%),
+    linear-gradient(180deg, #e9f1fc 0%, #f5f7fa 92%);
+}
+.dark .hero-grad {
+  background:
+    radial-gradient(110% 130% at 88% 8%, rgba(59, 130, 246, 0.16), transparent 46%),
+    radial-gradient(85% 110% at 6% 18%, rgba(59, 130, 246, 0.11), transparent 42%),
+    linear-gradient(180deg, #0e1a30 0%, #0b1220 92%);
+}
+.hero-dots {
+  background-image: radial-gradient(rgba(22, 50, 79, 0.1) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.dark .hero-dots {
+  background-image: radial-gradient(rgba(148, 167, 194, 0.13) 1px, transparent 1px);
+}
+
+/* ---------- Entrance / ambient animations (moderate, reduced-motion aware) ---------- */
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-10px) rotate(1.5deg); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+.animate-float { animation: float-soft 6s ease-in-out infinite; }
+.animate-fade-up { animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-pop-in { animation: pop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-delay-1 { animation-delay: 0.07s; }
+.anim-delay-2 { animation-delay: 0.14s; }
+.anim-delay-3 { animation-delay: 0.21s; }
+.anim-delay-4 { animation-delay: 0.28s; }
+.anim-delay-5 { animation-delay: 0.35s; }
+
+/* Scroll-reveal: hidden state is only applied after JS mounts (Reveal component) */
+.reveal-hidden { opacity: 0; transform: translateY(20px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-fade-up,
+  .animate-pop-in {
+    animation: none !important;
+  }
+  .reveal-hidden {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
