@@ -84,23 +84,38 @@ const HERO_FLOATERS: {
   delay: string;
 }[] = [
   {
-    src: "/categories/keys.jpg",
-    className: "top-16 left-[6%]",
-    delay: "",
-  },
-  {
     src: "/categories/mobile.jpg",
-    className: "top-48 left-[15%]",
-    delay: "anim-delay-2",
+    className: "top-24 left-[3%] h-28 w-28",
+    delay: "anim-delay-1",
   },
   {
     src: "/categories/glasses.jpg",
-    className: "bottom-24 left-[5%]",
-    delay: "anim-delay-3",
+    className: "bottom-24 left-[4%] h-24 w-24",
+    delay: "anim-delay-4",
   },
   {
     src: "/categories/bags.jpg",
-    className: "top-10 left-[24%]",
+    className: "top-12 left-[16%] h-36 w-36 rounded-3xl",
+    delay: "anim-delay-2",
+  },
+  {
+    src: "/categories/stationery.jpg",
+    className: "top-[15.5rem] left-[17%] h-16 w-16",
+    delay: "anim-delay-5",
+  },
+  {
+    src: "/categories/electronics.jpg",
+    className: "bottom-14 left-[19%] h-28 w-28",
+    delay: "anim-delay-3",
+  },
+  {
+    src: "/categories/keys.jpg",
+    className: "top-8 left-[29%] h-24 w-24",
+    delay: "anim-delay-1",
+  },
+  {
+    src: "/categories/clothing.jpg",
+    className: "top-64 left-[28%] h-20 w-20",
     delay: "anim-delay-4",
   },
 ];
@@ -174,11 +189,14 @@ export default async function HomePage() {
 
         {/* کاشی‌های عکس شناور — فقط دسکتاپ */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+          {/* هاله‌های نور ملایم پشت خوشه */}
+          <span className="absolute left-[6%] top-[14%] h-72 w-72 rounded-full bg-blue-500/10 blur-3xl" />
+          <span className="absolute bottom-[10%] left-[20%] h-80 w-80 rounded-full bg-sky-400/10 blur-3xl" />
           {HERO_FLOATERS.map((f, i) => (
             <span
               key={i}
               className={cn(
-                "animate-float absolute h-16 w-16 overflow-hidden rounded-2xl shadow-lg shadow-navy/10 ring-1 ring-border",
+                "animate-float absolute overflow-hidden rounded-2xl shadow-lg shadow-navy/10 ring-1 ring-border",
                 f.className,
                 f.delay,
               )}
@@ -186,8 +204,8 @@ export default async function HomePage() {
               <Image
                 src={f.src}
                 alt=""
-                width={128}
-                height={128}
+                width={288}
+                height={288}
                 unoptimized
                 className="h-full w-full object-cover"
               />
