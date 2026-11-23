@@ -66,16 +66,34 @@ for (const rel of relFiles) {
   );
   totalBytes += buf.length;
 }
-// The v13 API requires inline file content: { file, data, encoding }.
-// Binary safety matters (jpg/png/woff2), so everything is sent as base64.
-const manifest = relFiles.map((rel) => {
-  const buf = fs.readFileSync(path.join(ROOT, rel));
-  return {
-    file: rel,
-    data: buf.toString("base64"),
-    encoding: "base64",
-  };
-});
+
+// Temporarily flip the Prisma provider to postgresql so the server build
+// compiles the client for the Supabase database (restored right after the
+// manifest is built — file contents are already in memory as base64).
+const schemaPath = path.join(ROOT, "prisma", "schema.prisma");
+const schemaOriginal = fs.readFileSync(schemaPath, "utf8");
+const flipped = /provider\s*=\s*"sqlite"/.test(schemaOriginal);
+try {
+  if (flipped) {
+    fs.writeFileSync(
+      schemaPath,
+      schemaOriginal.replace(/provider\s*=\s*"sqlite"/, 'provider = "postgresql"'),
+    );
+    console.log("prisma provider flipped to postgresql for the build");
+  }
+  // The v13 API requires inline file content: { file, data, encoding }.
+  // Binary safety matters (jpg/png/woff2), so everything is sent as base64.
+  var manifest = relFiles.map((rel) => {
+    const buf = fs.readFileSync(path.join(ROOT, rel));
+    return {
+      file: rel,
+      data: buf.toString("base64"),
+      encoding: "base64",
+    };
+  });
+} finally {
+  if (flipped) fs.writeFileSync(schemaPath, schemaOriginal);
+}
 console.log(`manifest: ${manifest.length} files, ${(totalBytes / 1048576).toFixed(1)} MB (base64 inline)`);
 
 // 1. create deployment
