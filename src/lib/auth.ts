@@ -76,18 +76,25 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const session = await db.session.findUnique({
-    where: { tokenHash: hashToken(token) },
-    include: { user: true },
-  });
-  if (!session || session.expiresAt < new Date()) return null;
+  try {
+    const session = await db.session.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: { user: true },
+    });
+    if (!session || session.expiresAt < new Date()) return null;
 
-  return {
-    id: session.user.id,
-    email: session.user.email,
-    name: session.user.name,
-    role: session.user.role as SessionUser["role"],
-  };
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+      role: session.user.role as SessionUser["role"],
+    };
+  } catch (err) {
+    // اگر دیتابیس موقتاً در دسترس نیست، نباید کل سایت کرش کند؛
+    // کاربر به‌صورت مهمان نمایش داده می‌شود.
+    console.error("getSessionUser: database unavailable:", err);
+    return null;
+  }
 }
 
 export function normalizeEmail(email: string): string {
