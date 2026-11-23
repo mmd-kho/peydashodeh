@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, Inbox } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toPersianDigits } from "@/lib/format";
@@ -48,14 +48,6 @@ export function RecentListings({
             <TabsTrigger value="found">پیداشده</TabsTrigger>
           </TabsList>
         </Tabs>
-
-        <Link
-          href="/listings"
-          className="inline-flex items-center gap-1 rounded-md text-sm font-medium text-info transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          مشاهدهٔ همهٔ آگهی‌ها
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Link>
       </div>
 
       {filtered.length === 0 ? (

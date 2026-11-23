@@ -28,8 +28,15 @@ trap 'mv prisma/schema.sqlite.bak prisma/schema.prisma' EXIT
 
 bunx prisma generate
 
+# Resolve the vercel binary: prefer a global install, fall back to bunx.
+if command -v vercel >/dev/null 2>&1; then
+  VCMD=(vercel)
+else
+  VCMD=(bunx vercel)
+fi
+
 echo "==> [2/2] Deploying to Vercel"
-vercel deploy --prod --yes "${AUTH[@]}" \
+"${VCMD[@]}" deploy --prod --yes "${AUTH[@]}" \
   ${VERCEL_SCOPE:+--scope "$VERCEL_SCOPE"}
 
 echo "==> Done. Permanent URL is printed above."

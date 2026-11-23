@@ -1,4 +1,3 @@
-import Image from "next/image";
 import {
   Backpack,
   BookOpen,
@@ -15,6 +14,7 @@ import {
 import type { CategoryValue } from "@/lib/types";
 import { SENSITIVE_IMAGE_CATEGORIES, categoryLabel } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { ListingPhoto } from "./listing-photo";
 
 /** Soft per-category tint used behind the icon tile (light + dark). */
 const CATEGORY_VISUALS: Record<
@@ -87,6 +87,8 @@ export function CategoryIcon({
  * Visual for a listing. When a public photo exists it is shown; for
  * sensitive categories (documents/cards) the photo is never displayed —
  * a privacy notice appears instead, even if a file was stored.
+ * If the photo URL fails to load (dead/old disk-path reference),
+ * ListingPhoto swaps in the category-icon placeholder.
  */
 export function ListingVisual({
   category,
@@ -137,13 +139,21 @@ export function ListingVisual({
           </span>
         </div>
       ) : showPhoto ? (
-        <Image
+        <ListingPhoto
           src={imageUrl}
           alt={`تصویر آگهی ${categoryLabel(category)}`}
-          fill
-          unoptimized
           className="object-cover"
           sizes={isLarge ? "(max-width: 1024px) 100vw, 576px" : "(max-width: 640px) 100vw, 320px"}
+          fallback={
+            <CategoryIcon
+              category={category}
+              className={cn(
+                visual.iconColor,
+                isLarge ? "h-16 w-16 opacity-80" : "h-10 w-10 opacity-80",
+              )}
+              aria-hidden="true"
+            />
+          }
         />
       ) : (
         <CategoryIcon
