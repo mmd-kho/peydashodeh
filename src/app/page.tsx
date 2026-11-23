@@ -1,19 +1,17 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense } from "react";
 import {
   ArrowLeft,
   BadgeCheck,
   BellRing,
   ClipboardList,
-  Glasses,
   GraduationCap,
   Handshake,
   Inbox,
-  KeyRound,
   PackageSearch,
   Search,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -79,39 +77,29 @@ const STRIP_ITEMS = [
   { icon: BellRing, title: "پیگیری آسان", text: "گفتگوی خصوصی درون‌سایتی تا لحظه تحویل" },
 ];
 
-/** آیکون‌های شناور تزئینی هیرو — فقط دسکتاپ. */
+/** کاشی‌های عکس شناور تزئینی هیرو — فقط دسکتاپ. */
 const HERO_FLOATERS: {
-  icon: LucideIcon;
-  tile: string;
-  iconColor: string;
+  src: string;
   className: string;
   delay: string;
 }[] = [
   {
-    icon: KeyRound,
-    tile: "bg-violet-50 dark:bg-violet-400/10",
-    iconColor: "text-violet-600 dark:text-violet-400",
+    src: "/categories/keys.jpg",
     className: "top-16 left-[6%]",
     delay: "",
   },
   {
-    icon: Smartphone,
-    tile: "bg-emerald-50 dark:bg-emerald-400/10",
-    iconColor: "text-emerald-600 dark:text-emerald-400",
+    src: "/categories/mobile.jpg",
     className: "top-48 left-[15%]",
     delay: "anim-delay-2",
   },
   {
-    icon: Glasses,
-    tile: "bg-lime-50 dark:bg-lime-400/10",
-    iconColor: "text-lime-600 dark:text-lime-400",
+    src: "/categories/glasses.jpg",
     className: "bottom-24 left-[5%]",
     delay: "anim-delay-3",
   },
   {
-    icon: PackageSearch,
-    tile: "bg-sky-50 dark:bg-sky-400/10",
-    iconColor: "text-sky-600 dark:text-sky-400",
+    src: "/categories/bags.jpg",
     className: "top-10 left-[24%]",
     delay: "anim-delay-4",
   },
@@ -184,20 +172,25 @@ export default async function HomePage() {
       <section className="hero-grad relative overflow-hidden">
         <div aria-hidden="true" className="hero-dots absolute inset-0" />
 
-        {/* آیکون‌های شناور تزئینی — فقط دسکتاپ */}
+        {/* کاشی‌های عکس شناور — فقط دسکتاپ */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
           {HERO_FLOATERS.map((f, i) => (
             <span
               key={i}
               className={cn(
-                "animate-float absolute flex h-14 w-14 items-center justify-center rounded-2xl shadow-lg shadow-navy/10 ring-1 ring-border",
-                f.tile,
-                f.iconColor,
+                "animate-float absolute h-16 w-16 overflow-hidden rounded-2xl shadow-lg shadow-navy/10 ring-1 ring-border",
                 f.className,
                 f.delay,
               )}
             >
-              <f.icon className="h-6 w-6" />
+              <Image
+                src={f.src}
+                alt=""
+                width={128}
+                height={128}
+                unoptimized
+                className="h-full w-full object-cover"
+              />
             </span>
           ))}
         </div>
@@ -331,18 +324,25 @@ export default async function HomePage() {
                 <li key={c.value}>
                   <Link
                     href={`/listings?category=${c.value}`}
-                    className={cn(
-                      "group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-transparent p-4 text-center transition-all duration-300 hover:-translate-y-1 hover:border-border hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      v.tile,
-                    )}
+                    className="group flex h-full flex-col items-center gap-2 rounded-2xl border border-transparent bg-card p-2.5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-border hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/85 shadow-sm transition-transform duration-300 group-hover:scale-110 dark:bg-white/10">
-                      <CategoryIcon
-                        category={c.value}
-                        className={cn("h-5.5 w-5.5", v.iconColor)}
+                    <span className="relative aspect-square w-full overflow-hidden rounded-xl ring-1 ring-black/5 dark:ring-white/10">
+                      <Image
+                        src={`/categories/${c.value}.jpg`}
+                        alt=""
+                        fill
+                        unoptimized
+                        sizes="(max-width: 640px) 30vw, (max-width: 1024px) 18vw, 120px"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
+                      <span className="absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur-sm transition-transform duration-300 group-hover:scale-110 dark:bg-black/60">
+                        <CategoryIcon
+                          category={c.value}
+                          className={cn("h-4 w-4", v.iconColor)}
+                        />
+                      </span>
                     </span>
-                    <span className="text-xs font-semibold leading-5 text-foreground">
+                    <span className="pb-1 text-xs font-semibold leading-5 text-foreground">
                       {c.label}
                     </span>
                   </Link>
