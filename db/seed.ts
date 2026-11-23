@@ -2,6 +2,9 @@
  * Seed — آگهی‌های نمونهٔ اولیه برای شروع کار سامانه.
  * اجرا: bun db/seed.ts
  */
+import { randomUUID } from "crypto";
+import fs from "fs";
+import path from "path";
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
@@ -187,16 +190,56 @@ const SEED = [
   },
 ];
 
+const SEED_IMAGE_DIR = path.join(process.cwd(), "db", "seed-images");
+
+const SEED_IMAGE_MIME: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+};
+
+/** اتصال تصاویر db/seed-images/<listingId>.<ext> به آگهی‌های همان شناسه. */
+async function attachSeedImages(): Promise<void> {
+  if (!fs.existsSync(SEED_IMAGE_DIR)) return;
+  const files = fs
+    .readdirSync(SEED_IMAGE_DIR)
+    .filter((f) => SEED_IMAGE_MIME[path.extname(f).toLowerCase()]);
+
+  let attached = 0;
+  for (const file of files) {
+    const listingId = parseInt(path.basename(file, path.extname(file)), 10);
+    if (!Number.isFinite(listingId)) continue;
+    const listing = await db.listing.findUnique({
+      where: { id: listingId },
+      select: { id: true, imagePath: true },
+    });
+    if (!listing || listing.imagePath) continue;
+
+    const bytes = fs.readFileSync(path.join(SEED_IMAGE_DIR, file));
+    const mime = SEED_IMAGE_MIME[path.extname(file).toLowerCase()];
+    const id = randomUUID();
+    await db.image.create({ data: { id, mime, bytes } });
+    await db.listing.update({
+      where: { id: listingId },
+      data: { imagePath: `db:${id}` },
+    });
+    attached++;
+  }
+  if (attached > 0) console.log(`${attached} تصویر نمونه به آگهی‌ها متصل شد.`);
+}
+
 async function main() {
   const count = await db.listing.count();
   if (count > 0) {
     console.log(`دیتابیس از قبل ${count} آگهی دارد — seed رد شد.`);
+    await attachSeedImages();
     return;
   }
   for (const row of SEED) {
     await db.listing.create({ data: row });
   }
   console.log(`${SEED.length} آگهی نمونه درج شد.`);
+  await attachSeedImages();
 }
 
 main()
