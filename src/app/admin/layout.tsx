@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  ChartColumn,
   ClipboardList,
   Flag,
   KeyRound,
@@ -39,6 +40,7 @@ export default async function AdminLayout({
 
   const links = [
     { href: "/admin", label: "نمای کلی", icon: LayoutDashboard },
+    { href: "/admin/stats", label: "آمار و تحلیل", icon: ChartColumn },
     { href: "/admin/listings", label: "آگهی‌ها", icon: ListChecks },
     { href: "/admin/claims", label: "درخواست‌ها", icon: ClipboardList },
     { href: "/admin/reports", label: "گزارش‌ها", icon: Flag },
