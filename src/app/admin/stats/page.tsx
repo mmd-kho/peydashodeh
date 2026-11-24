@@ -28,6 +28,20 @@ const DAY = 86_400_000;
 /** تهران = UTC+3:30 (بدون ساعت تابستانی) — برای سبد روزها کافی است. */
 const TEHRAN_OFFSET = 210 * 60_000;
 
+/**
+ * اجرای امن کوئری‌های آماری — اگر دیتابیس موقتاً در دسترس نباشد
+ * (مثلاً قطعی گذرای استخر اتصال)، به‌جای خطای ۵۰۰، مقدار جایگزین
+ * نمایش داده می‌شود تا داشبورد همیشه بالا بیاید.
+ */
+async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    console.error("stats: query failed:", err);
+    return fallback;
+  }
+}
+
 /** عدد اعشاری با ممیز فارسی — مثلاً 3.5 → «۳/۵». */
 function faDecimal(n: number): string {
   return toPersianDigits(n.toFixed(1)).replace(".", "/");
@@ -69,33 +83,57 @@ export default async function AdminStatsPage() {
     totalReports,
     openReports,
   ] = await Promise.all([
-    db.listing.count(),
-    db.listing.count({ where: { status: "handed_over" } }),
-    db.listing.count({ where: { createdAt: { gte: since7 } } }),
-    db.listing.count({ where: { createdAt: { gte: startOfTodayTehran } } }),
-    db.listing.groupBy({ by: ["status"], _count: { _all: true } }),
-    db.listing.groupBy({ by: ["category"], _count: { _all: true } }),
-    db.listing.findMany({
-      where: { createdAt: { gte: since30 } },
-      select: { createdAt: true, itemType: true },
-    }),
-    db.listing.findMany({
-      where: { handedOverAt: { not: null } },
-      select: { createdAt: true, handedOverAt: true },
-    }),
-    db.listing.groupBy({
-      by: ["locationText"],
-      _count: { _all: true },
-      orderBy: { _count: { locationText: "desc" } },
-      take: 8,
-    }),
-    db.claimRequest.groupBy({ by: ["status"], _count: { _all: true } }),
-    db.claimRequest.count(),
-    db.threadMessage.count(),
-    db.user.count(),
-    db.user.count({ where: { role: "admin" } }),
-    db.report.count(),
-    db.report.count({ where: { status: "open" } }),
+    safe(() => db.listing.count(), 0),
+    safe(() => db.listing.count({ where: { status: "handed_over" } }), 0),
+    safe(() => db.listing.count({ where: { createdAt: { gte: since7 } } }), 0),
+    safe(
+      () => db.listing.count({ where: { createdAt: { gte: startOfTodayTehran } } }),
+      0,
+    ),
+    safe(
+      () => db.listing.groupBy({ by: ["status"], _count: { _all: true } }),
+      [] as { status: string; _count: { _all: number } }[],
+    ),
+    safe(
+      () => db.listing.groupBy({ by: ["category"], _count: { _all: true } }),
+      [] as { category: string; _count: { _all: number } }[],
+    ),
+    safe(
+      () =>
+        db.listing.findMany({
+          where: { createdAt: { gte: since30 } },
+          select: { createdAt: true, itemType: true },
+        }),
+      [] as { createdAt: Date; itemType: string }[],
+    ),
+    safe(
+      () =>
+        db.listing.findMany({
+          where: { handedOverAt: { not: null } },
+          select: { createdAt: true, handedOverAt: true },
+        }),
+      [] as { createdAt: Date; handedOverAt: Date | null }[],
+    ),
+    safe(
+      () =>
+        db.listing.groupBy({
+          by: ["locationText"],
+          _count: { _all: true },
+          orderBy: { _count: { locationText: "desc" } },
+          take: 8,
+        }),
+      [] as { locationText: string | null; _count: { _all: number } }[],
+    ),
+    safe(
+      () => db.claimRequest.groupBy({ by: ["status"], _count: { _all: true } }),
+      [] as { status: string; _count: { _all: number } }[],
+    ),
+    safe(() => db.claimRequest.count(), 0),
+    safe(() => db.threadMessage.count(), 0),
+    safe(() => db.user.count(), 0),
+    safe(() => db.user.count({ where: { role: "admin" } }), 0),
+    safe(() => db.report.count(), 0),
+    safe(() => db.report.count({ where: { status: "open" } }), 0),
   ]);
 
   // ---- روند ۳۰ روزه (سبد بر اساس روز تهران) ----
