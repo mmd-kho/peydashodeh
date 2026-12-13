@@ -1,20 +1,30 @@
-# Paydashode — «پیداشده»
+# پیداشده — Peydashodeh
 
-Persian-first, RTL Lost & Found web application for **Semnan University**.
-Users can report lost/found items, browse and search public listings, and
-follow up safely through a private in-app conversation — without exposing
-any private information.
-
-**Current status: PHASE 2 — persistent storage + real listing flow.**
+سامانهٔ وب «گم‌شده و پیداشده» برای **دانشگاه سمنان** — فارسی، راست‌به‌چپ و کاملاً بومی‌سازی‌شده.
+Lost & Found platform for Semnan University: report lost/found items, browse & search,
+verify ownership, and follow up through a private in-app conversation.
 
 | | |
 | --- | --- |
 | Framework | Next.js 16 (App Router) + TypeScript |
 | Styling | Tailwind CSS 4 + shadcn/ui (RTL) |
-| Font | Vazirmatn 400/500/600/700 — bundled locally (`src/fonts`), no external CDN |
-| Calendar / digits | Jalali calendar + Persian digits everywhere in the UI (canonical data stays ISO/Gregorian/Latin) |
-| Database | Prisma ORM + SQLite (`db/custom.db`), server-side validation |
-| Images | Uploaded files stored under `db/uploads/`, served via `/api/images/[name]` |
+| Font | Vazirmatn — bundled locally, no external CDN |
+| Calendar / digits | Jalali calendar + Persian digits across the whole UI |
+| ORM / Database | Prisma ORM — SQLite (local dev) / PostgreSQL (production, Supabase) |
+| Auth | Session cookies (scrypt-hashed passwords), `user` / `admin` roles |
+| Deployment | Vercel (serverless functions co-located with the database) |
+
+## Features
+
+- **آگهی‌ها** — گزارش وسیلۀ گم‌شده یا پیداشده با فرم فارسی و اعتبارسنجی سمت سرور؛ دسته‌بندی، مکان، تاریخ جلالی، توضیح عمومی و جزئیات خصوصی
+- **جست‌وجوی هوشمند** — جست‌وجوی متنی سریع روی عنوان و توضیحات + فیلتر دسته‌بندی/مکان/بازهٔ تاریخ + مرتب‌سازی و صفحه‌بندی
+- **پیگیری خصوصی** — گفتگوی خصوصی بین یابنده و صاحب وسیله با توکن محرمانه؛ اطلاعات تماس و شواهد فقط برای طرفین و مدیر
+- **درخواست پیگیری (Claim)** — فرم ادعای مالکیت با شواهد، بررسی و تأیید/رد توسط مدیر
+- **پنل مدیریت** — مدیریت آگهی‌ها، درخواست‌ها و گزارش‌های تخلف، تغییر رمز
+- **داشبورد آمار و تحلیل** — نرخ بازگشت وسایل، میانگین روز تحویل، روند ۳۰ روزهٔ ثبت آگهی، توزیع دسته‌بندی و وضعیت، نقاط داغ مکانی (Recharts)
+- **اعلان‌ها** — اعلان درون‌برنامه‌ای برای پیام‌های جدید و تغییر وضعیت درخواست‌ها
+- **حالت تیره/روشن** — تم کامل با متغیرهای CSS، ذخیره در localStorage
+- **حریم خصوصی** — دستهٔ مدارک/کارت‌ها هرگز عکس عمومی ندارد؛ شمارهٔ تماس و شمارهٔ سری در توضیح عمومی رد می‌شود؛ فیلدهای خصوصی هرگز از API برگردانده نمی‌شوند
 
 ## Quick start
 
@@ -22,84 +32,87 @@ any private information.
 # 1. Install dependencies
 bun install        # or: npm install
 
-# 2. Push the schema and seed sample data (only once)
-bun run db:push
+# 2. Configure the environment
+cp .env.example .env    # local SQLite URL works out of the box
+
+# 3. Push the Prisma schema and seed sample data (once)
+bunx prisma db push
 bun db/seed.ts
 
-# 3. Run the dev server
+# 4. Run the dev server
 bun run dev        # or: npm run dev
 # open http://localhost:3000
-
-# 4. Lint
-bun run lint       # or: npm run lint
 ```
 
-Environment: `.env` contains `DATABASE_URL=file:/home/z/my-project/db/custom.db`.
+Production uses PostgreSQL (Supabase). Set `DATABASE_URL` in the hosting
+environment to the Postgres connection string; Prisma schema supports both
+providers (provider is switched at deploy time).
 
 ## Pages
 
 | Route | Purpose |
 | --- | --- |
-| `/` | Home: hero + two main actions, global search (GET form), categories, recent listings with tabs (همه/گم‌شده/پیداشده), 3-step guide, safety notes, FAQ — read from the database |
-| `/listings` | All listings: server-backed text search, type tabs, filters (category, location, date range), newest/oldest sort, load-more pagination, shareable URL params |
-| `/listings/[id]` | Listing details: badges, meta (Jalali dates, Persian-digit ID), real photo when available, public description, ownership-verification guide; server-rendered with per-listing metadata |
-| `/listings/new` | Create listing: type chooser → full form with Persian validation (client + server), date selector, private "hidden details" field, optional image upload with type/size checks, real success screen with the persisted listing ID |
-| `/guide` | How it works, ownership verification, safety tips, FAQ |
-| `/about` | About, rules, privacy table (what is public vs private), contact |
-| `not-found` | Persian 404 |
+| `/` | Home: hero, global search, categories, recent listings with tabs, guide, FAQ — read from the database |
+| `/listings` | All listings: text search, type tabs, category/location/date filters, sort, load-more, shareable URL params |
+| `/listings/[id]` | Listing details with badges, Jalali dates, photo, ownership-verification guide, private follow-up entry |
+| `/listings/new` | Create listing: type chooser, Persian validation (client + server), private hidden details, optional image |
+| `/login` `/register` | Sign in / sign up (session cookies, scrypt) |
+| `/manage/[token]` | Secret manage link for the listing owner (edit, hand over, close) |
+| `/claims/[token]` | Claimant's private view: verification result and follow-up thread |
+| `/admin` | Admin overview: pending work at a glance |
+| `/admin/stats` | Analytics dashboard: return rate, avg handover days, 30-day trend, category & status charts, location hotspots |
+| `/admin/listings` `/admin/claims` `/admin/reports` | Moderation queues |
+| `/guide` `/about` | How it works, ownership verification, safety tips, privacy table, contact |
 
 ## API
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
-| `/api/listings` | GET | Filter/search/paginate listings (`q, type, category, location, from, to, sort, page, pageSize`) |
-| `/api/listings` | POST | Create a listing (`multipart/form-data`, server-side validation, optional image) |
+| `/api/listings` | GET / POST | List & search (`q, type, category, location, from, to, sort, page`) / create (multipart) |
 | `/api/listings/[id]` | GET | One listing (never exposes private fields) |
-| `/api/images/[name]` | GET | Serve a stored listing image (name sanitized, no traversal) |
+| `/api/images/[id]` | GET | Serve a stored image from the database (by UUID) |
+| `/api/notifications` | GET / POST | In-app notifications feed / mark-as-read |
+| `/api/threads` | GET / POST | Private follow-up messages between the two parties |
+| `/api/claims` / `/api/reports` | POST | Claim request / abuse report submission |
 
-## Privacy & security notes baked into the system
+## Security & privacy
 
+- Passwords hashed with scrypt; session tokens stored hashed (SHA-256), HttpOnly cookies.
+- Private fields (`contact`, `hiddenDetails`, evidence) are stripped at the mapper layer — never returned by any API.
 - Documents/cards category never gets a stored or rendered public image.
-- Phone numbers, serial numbers and ownership clues are rejected in the public description — the private `hiddenDetails` column is never returned by the API.
-- Image uploads are validated server-side (JPG/PNG/WebP, ≤ 5 MB) and stored with random UUID names outside `public/`.
-- Follow-up / chat / report actions remain honest disabled placeholders («به‌زودی»).
-- The UI never claims functionality that does not exist yet.
+- Uploaded images are validated server-side (JPG/PNG/WebP, ≤ 5 MB) and stored in the database, served via UUID routes.
+- Secrets (database URL, deploy tokens) are only provided through environment variables — never committed.
+- Admin analytics queries are wrapped in a safe helper: a transient database failure renders partial data instead of an error page.
 
 ## Project structure
 
 ```
 src/
   app/
-    layout.tsx         # RTL root layout, Vazirmatn, header/footer
-    page.tsx           # Home (server component, reads DB)
-    listings/          # List, [id] details, new form
-    api/listings/      # GET list + POST create (multipart)
-    api/listings/[id]/ # GET one
-    api/images/[name]/ # GET stored image
-    guide/ about/ not-found.tsx
+    layout.tsx            # RTL root layout, Vazirmatn, header/footer, theme
+    page.tsx              # Home (server component, reads DB)
+    listings/             # List, [id] details, new form
+    login/ register/      # Auth pages + server actions
+    manage/ claims/       # Secret-token private views
+    admin/                # Panel: overview, stats, listings, claims, reports, password
+    api/                  # REST endpoints (listings, images, threads, claims, notifications)
   components/
-    site/              # Header, footer, logo
-    listings/          # Cards, badges, visuals, filters, date select, views
-    ui/                # shadcn/ui primitives
+    site/ listings/ admin/ ui/   # Header, footer, cards, charts (Recharts), shadcn/ui primitives
   lib/
-    types.ts           # Domain types
-    constants.ts       # Categories, locations, status labels (single source)
-    jalali.ts          # Jalali ↔ Gregorian conversion
-    format.ts          # Persian digits, Jalali date formatting, relative time
-    db.ts              # Prisma client singleton
-    listing-mapper.ts  # DB row → public API shape (drops private fields)
-db/
-  seed.ts              # 12 sample listings (ids 1013–1024)
-  uploads/             # Uploaded listing images (runtime)
-prisma/schema.prisma   # Listing model
+    auth.ts               # scrypt hashing, sessions, secret tokens
+    db.ts                 # Prisma client singleton
+    jalali.ts             # Jalali ↔ Gregorian conversion
+    format.ts             # Persian digits, dates, relative time
+    constants.ts          # Categories, locations, status labels (single source)
+    listing-mapper.ts     # DB row → public shape (drops private fields)
+  actions/                # Server actions (auth, listings, claims, threads)
+prisma/schema.prisma      # User, Session, Listing, Image, ClaimRequest, ThreadMessage, Report, Notification
+db/seed.ts                # Sample listings
 ```
 
-## Roadmap (agreed with the client)
+## Status
 
-| Phase | Scope |
-| --- | --- |
-| 1 ✅ | Persian RTL UI foundation, all pages, components, demo data |
-| 2 ✅ | Real database (Prisma/SQLite), listings CRUD via API, search/filters from DB, image upload + storage, honest UI copy (no demo/phase labels) |
-| 3 | OTP login (mock SMS), sessions, private follow-up chat, admin role, audit log |
-| 4 | PWA, full Jalali date pickers everywhere, accessibility & security hardening |
-| 5 | Full QA, deployment guide, backups, security checklist |
+All planned milestones are implemented and deployed: listing flow with images,
+smart search, auth & sessions, private follow-up chat, claim verification,
+reports, notifications, admin panel with analytics dashboard, dark theme,
+Jalali-first UX, and production deployment on Vercel + Supabase PostgreSQL.

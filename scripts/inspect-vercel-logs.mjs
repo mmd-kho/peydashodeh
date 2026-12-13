@@ -1,10 +1,11 @@
 // بررسی رویدادهای یک دیپلای ورسل — خطاهای runtime را چاپ می‌کند
-// usage: node scripts/inspect-vercel-logs.mjs <deploymentId>
-import fs from "node:fs";
-
-const TOKEN =
-  "REDACTED";
-const TEAM = "team_mEA7M53IqwsEMvX9IXnIty6P";
+// usage: VERCEL_TOKEN=... TEAM_ID=... node scripts/inspect-vercel-logs.mjs <deploymentId>
+const TOKEN = process.env.VERCEL_TOKEN;
+const TEAM = process.env.TEAM_ID;
+if (!TOKEN || !TEAM) {
+  console.error("need VERCEL_TOKEN and TEAM_ID env vars");
+  process.exit(1);
+}
 const dplId = process.argv[2] || "dpl_9iBR4GvFoSb13yPtXwSY5acetwHD";
 
 const res = await fetch(

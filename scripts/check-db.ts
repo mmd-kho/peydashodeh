@@ -1,9 +1,11 @@
 // اتصال سریع به دیتابیس عملیاتی و اجرای یک کوئری ساده
 import postgres from "postgres";
 
-const url =
-  process.env.PROD_DB_URL ??
-  "postgresql://REDACTED:REDACTED@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1";
+const url = process.env.PROD_DB_URL;
+if (!url) {
+  console.error("PROD_DB_URL is not set");
+  process.exit(1);
+}
 
 const sql = postgres(url, { connect_timeout: 15, max: 1 });
 
