@@ -7,6 +7,7 @@ import { toLatinDigits } from "@/lib/format";
 import { getSessionUser, newSecretToken } from "@/lib/auth";
 import { IMAGE_MAX_MB, IMAGE_TYPES, saveListingImage } from "@/lib/storage";
 import { maybeExpireOldListings } from "@/lib/expiry";
+import { notifyPossibleMatches } from "@/lib/matching";
 import type { CategoryValue, ItemType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -249,6 +250,11 @@ export async function POST(request: Request) {
         createdByUserId: user?.id ?? null,
       },
     });
+
+    // تطبیق خودکار گم‌شده ↔ پیداشده + اعلان به مالکان آگهی‌های مشابه
+    // (خطای داخلی‌اش مدیریت می‌شود؛ ثبت آگهی را نمی‌شکند)
+    await notifyPossibleMatches(created);
+
     return NextResponse.json(
       { id: String(created.id), manageToken: created.manageToken },
       { status: 201 },

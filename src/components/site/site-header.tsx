@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { LayoutDashboard, LogIn, LogOut, Menu, Plus, UserRound, X } from "lucide-react";
+import { LayoutDashboard, LogIn, LogOut, Menu, Package, Plus, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -106,6 +106,12 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
                   {user.email}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/my/listings">
+                    <Package className="h-4 w-4" aria-hidden="true" />
+                    آگهی‌های من
+                  </Link>
+                </DropdownMenuItem>
                 {user.role === "admin" && (
                   <DropdownMenuItem asChild>
                     <Link href="/admin">
@@ -196,6 +202,15 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
               <li className="pt-2">
                 {user ? (
                   <div className="flex flex-col gap-2">
+                    <Button asChild variant="outline" className="w-full gap-1.5">
+                      <Link
+                        href="/my/listings"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        <Package className="h-4 w-4" aria-hidden="true" />
+                        آگهی‌های من
+                      </Link>
+                    </Button>
                     {user.role === "admin" && (
                       <Button asChild variant="outline" className="w-full gap-1.5">
                         <Link

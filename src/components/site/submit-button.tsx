@@ -3,13 +3,12 @@
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { ButtonProps } from "@/components/ui/button";
 
 /** دکمهٔ ارسال فرم server-action با حالت انتظار. */
 export function SubmitButton({
   children,
   ...props
-}: ButtonProps & { children: React.ReactNode }) {
+}: React.ComponentProps<typeof Button>) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} {...props}>

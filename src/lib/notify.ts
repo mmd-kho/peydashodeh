@@ -5,7 +5,8 @@ export type NotificationType =
   | "new_claim"
   | "new_message"
   | "claim_accepted"
-  | "claim_rejected";
+  | "claim_rejected"
+  | "match";
 
 /**
  * ساخت یک اعلان برای کاربر. خطای اعلان هرگز نباید عملیات اصلی را بشکند،
