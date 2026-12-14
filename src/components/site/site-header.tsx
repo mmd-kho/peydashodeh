@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LayoutDashboard, LogIn, LogOut, Menu, Plus, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,20 +20,34 @@ import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 import type { SessionUser } from "@/lib/auth";
 
-const NAV_ITEMS = [
+type NavItem =
+  | { href: string; label: string; exact: true }
+  | { href: string; label: string; listingType: "lost" | "found" }
+  | { href: string; label: string; match: string };
+
+const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "صفحهٔ اصلی", exact: true },
-  { href: "/listings?type=lost", label: "وسایل گم‌شده", match: "/listings" },
-  { href: "/listings?type=found", label: "وسایل پیداشده", match: "/listings" },
+  { href: "/listings?type=lost", label: "وسایل گم‌شده", listingType: "lost" },
+  { href: "/listings?type=found", label: "وسایل پیداشده", listingType: "found" },
   { href: "/guide", label: "راهنما", match: "/guide" },
 ];
 
 export function SiteHeader({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isActive = (item: (typeof NAV_ITEMS)[number]) => {
-    if (item.exact) return pathname === "/";
-    return pathname.startsWith(item.match ?? item.href.split("?")[0]);
+  const isActive = (item: NavItem) => {
+    if ("exact" in item) return pathname === "/";
+    // لینک‌های گم‌شده/پیداشده فقط وقتی فعال‌اند که دقیقاً روی فهرست آگهی‌ها با همان
+    // نوع باشیم؛ صفحهٔ ثبت آگهی یا جزئیات یک آگهی هیچ‌کدام را روشن نمی‌کند.
+    if ("listingType" in item) {
+      return (
+        pathname === "/listings" &&
+        searchParams.get("type") === item.listingType
+      );
+    }
+    return pathname.startsWith(item.match);
   };
 
   return (

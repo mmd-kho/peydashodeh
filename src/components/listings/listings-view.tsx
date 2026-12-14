@@ -98,6 +98,15 @@ export function ListingsView() {
     return () => window.clearTimeout(t);
   }, [qInput]);
 
+  // وقتی URL از بیرون عوض می‌شود (مثلاً کلیک روی لینک‌های «وسایل گم‌شده/پیداشده»
+  // در منوی بالا)، تب نوع آگهی و صفحه با آن هم‌گام می‌شود.
+  const urlType = searchParams.get("type");
+  useEffect(() => {
+    const t = urlType === "lost" || urlType === "found" ? urlType : "all";
+    setType((prev) => (prev === t ? prev : t));
+    setPage(1);
+  }, [urlType]);
+
   // Keep the URL shareable (updates the address bar without reloading).
   useEffect(() => {
     const params = new URLSearchParams();
@@ -275,8 +284,6 @@ export function ListingsView() {
             setPage(1);
           }}
           onReset={() => setFilters(EMPTY_FILTERS)}
-          open={false}
-          onToggleOpen={() => {}}
           activeCount={[
             filters.category !== "all",
             filters.location !== "all",
